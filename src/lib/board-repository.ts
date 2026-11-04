@@ -1,0 +1,147 @@
+import type { DatabaseSync } from "node:sqlite";
+import type { Card, Column, MoveDirection } from "./types";
+
+export const DEFAULT_COLUMNS = ["To Do", "In Progress", "Done"] as const;
+
+type ColumnRow = { id: number; title: string; position: number };
+type CardRow = {
+  id: number;
+  column_id: number;
+  title: string;
+  description: string;
+  position: number;
+  created_at: string;
+};
+
+export function migrate(db: DatabaseSync): void {
+  db.exec(`
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS columns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      position INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS cards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      column_id INTEGER NOT NULL REFERENCES columns(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      position INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_cards_column ON cards(column_id, position);
+  `);
+}
+
+export function seedDefaultColumns(db: DatabaseSync): void {
+  const row = db.prepare("SELECT COUNT(*) AS count FROM columns").get() as { count: number };
+  if (row.count > 0) return;
+  const insert = db.prepare("INSERT INTO columns (title, position) VALUES (?, ?)");
+  DEFAULT_COLUMNS.forEach((title, index) => {
+    insert.run(title, index);
+  });
+}
+
+function toCard(row: CardRow): Card {
+  return {
+    id: row.id,
+    columnId: row.column_id,
+    title: row.title,
+    description: row.description,
+    position: row.position,
+    createdAt: row.created_at,
+  };
+}
+
+export function getBoard(db: DatabaseSync): Column[] {
+  const columns = db
+    .prepare("SELECT id, title, position FROM columns ORDER BY position, id")
+    .all() as ColumnRow[];
+  const cards = db
+    .prepare(
+      "SELECT id, column_id, title, description, position, created_at FROM cards ORDER BY position, id",
+    )
+    .all() as CardRow[];
+
+  return columns.map((column) => ({
+    ...column,
+    cards: cards.filter((card) => card.column_id === column.id).map(toCard),
+  }));
+}
+
+function nextPosition(db: DatabaseSync, columnId: number): number {
+  const row = db
+    .prepare("SELECT COALESCE(MAX(position), -1) + 1 AS next FROM cards WHERE column_id = ?")
+    .get(columnId) as { next: number };
+  return row.next;
+}
+
+function columnExists(db: DatabaseSync, columnId: number): boolean {
+  return db.prepare("SELECT 1 FROM columns WHERE id = ?").get(columnId) !== undefined;
+}
+
+export function getCard(db: DatabaseSync, id: number): Card | null {
+  const row = db
+    .prepare(
+      "SELECT id, column_id, title, description, position, created_at FROM cards WHERE id = ?",
+    )
+    .get(id) as CardRow | undefined;
+  return row ? toCard(row) : null;
+}
+
+export function createCard(
+  db: DatabaseSync,
+  input: { columnId: number; title: string; description: string },
+): Card {
+  if (!columnExists(db, input.columnId)) {
+    throw new Error(`Column ${input.columnId} not found`);
+  }
+  const result = db
+    .prepare("INSERT INTO cards (column_id, title, description, position) VALUES (?, ?, ?, ?)")
+    .run(input.columnId, input.title, input.description, nextPosition(db, input.columnId));
+  const card = getCard(db, Number(result.lastInsertRowid));
+  if (!card) throw new Error("Failed to create card");
+  return card;
+}
+
+export function updateCard(
+  db: DatabaseSync,
+  id: number,
+  input: { title: string; description: string },
+): Card | null {
+  db.prepare("UPDATE cards SET title = ?, description = ? WHERE id = ?").run(
+    input.title,
+    input.description,
+    id,
+  );
+  return getCard(db, id);
+}
+
+export function deleteCard(db: DatabaseSync, id: number): boolean {
+  const result = db.prepare("DELETE FROM cards WHERE id = ?").run(id);
+  return Number(result.changes) > 0;
+}
+
+/**
+ * Moves a card to the adjacent column (left/right) and appends it to the end.
+ * Returns the updated card, or null if the card does not exist.
+ * A move past the first/last column is a no-op that returns the card unchanged.
+ */
+export function moveCard(db: DatabaseSync, id: number, direction: MoveDirection): Card | null {
+  const card = getCard(db, id);
+  if (!card) return null;
+
+  const columns = db.prepare("SELECT id FROM columns ORDER BY position, id").all() as {
+    id: number;
+  }[];
+  const index = columns.findIndex((column) => column.id === card.columnId);
+  const target = columns[direction === "left" ? index - 1 : index + 1];
+  if (!target) return card;
+
+  db.prepare("UPDATE cards SET column_id = ?, position = ? WHERE id = ?").run(
+    target.id,
+    nextPosition(db, target.id),
+    id,
+  );
+  return getCard(db, id);
+}
