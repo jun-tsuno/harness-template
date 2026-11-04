@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "harness:check": "node scripts/check-feature-list.mjs",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm harness:check"
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm harness:check",
+    "harness:test-hooks": "bash scripts/test-hooks.sh"
   },
   "dependencies": {
     "next": "16.4.5",

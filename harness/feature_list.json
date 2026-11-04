@@ -1,0 +1,234 @@
+{
+  "$comment": "Source of truth for what the app must do. Agents may ONLY flip `passes` (false -> true after verification). Never edit id/category/priority/description/steps of an existing feature. New features are appended via /plan-features. Every passing feature needs an E2E test titled `<id>: ...` in e2e/.",
+  "features": [
+    {
+      "id": "F001",
+      "category": "board",
+      "priority": 1,
+      "description": "The board shows the default columns To Do, In Progress and Done",
+      "steps": [
+        "Open /",
+        "See the page heading 'Kanban'",
+        "See three columns titled To Do, In Progress and Done in that order"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F002",
+      "category": "card",
+      "priority": 1,
+      "description": "A user can add a card to a column",
+      "steps": [
+        "Type a title into the To Do column's add field",
+        "Click 追加",
+        "The card appears at the bottom of To Do and in no other column"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F003",
+      "category": "card",
+      "priority": 1,
+      "description": "Adding a card with an empty title shows a validation error",
+      "steps": [
+        "Leave the add field empty and click 追加",
+        "An alert 'タイトルを入力してください' is shown",
+        "No card is created"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F004",
+      "category": "card",
+      "priority": 1,
+      "description": "A user can edit a card's title and description",
+      "steps": [
+        "Click 編集 on a card",
+        "Change the title and description and click 保存",
+        "The card shows the new title and description"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F005",
+      "category": "card",
+      "priority": 1,
+      "description": "A user can delete a card",
+      "steps": ["Click 削除 on a card", "The card disappears from the board"],
+      "passes": true
+    },
+    {
+      "id": "F006",
+      "category": "card",
+      "priority": 1,
+      "description": "A user can move a card to the adjacent column with arrow buttons",
+      "steps": [
+        "Click → on a card in To Do; it moves to In Progress",
+        "Click → again; it moves to Done",
+        "← is disabled in the first column and → is disabled in the last column",
+        "Click ←; it moves back to In Progress"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F007",
+      "category": "persistence",
+      "priority": 1,
+      "description": "Cards persist across page reloads",
+      "steps": ["Add a card", "Reload the page", "The card is still in the same column"],
+      "passes": true
+    },
+    {
+      "id": "F008",
+      "category": "board",
+      "priority": 2,
+      "description": "Each column header shows how many cards it contains",
+      "steps": ["Note the count in the To Do header", "Add a card", "The count increases by one"],
+      "passes": true
+    },
+    {
+      "id": "F009",
+      "category": "board",
+      "priority": 2,
+      "description": "An empty column shows a placeholder message",
+      "steps": [
+        "Open a column with no cards",
+        "The text 'カードはありません' is shown inside the column",
+        "After adding a card the placeholder disappears"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F010",
+      "category": "card",
+      "priority": 2,
+      "description": "Escape cancels editing and Enter in the add field submits the card",
+      "steps": [
+        "Start editing a card, change the title, press Escape",
+        "The card returns to view mode with the original title",
+        "Type a title in the add field and press Enter; the card is created"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F011",
+      "category": "card",
+      "priority": 2,
+      "description": "A user can set a due date on a card and overdue cards are highlighted",
+      "steps": [
+        "Edit a card and set a due date",
+        "The card shows the due date",
+        "A card whose due date is in the past is marked as 期限切れ"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F012",
+      "category": "card",
+      "priority": 2,
+      "description": "A user can reorder cards within a column",
+      "steps": [
+        "Add cards A then B to To Do",
+        "Click ↑ on B",
+        "B is above A, and the order survives a reload"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F013",
+      "category": "board",
+      "priority": 2,
+      "description": "A user can filter cards by keyword",
+      "steps": [
+        "Add cards 'apple' and 'banana'",
+        "Type 'app' into the search box",
+        "Only 'apple' is visible; clearing the box shows both again"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F014",
+      "category": "column",
+      "priority": 3,
+      "description": "A user can add a new column to the right end of the board",
+      "steps": [
+        "Click 列を追加, enter 'Review' and confirm",
+        "A column titled Review appears after Done",
+        "Cards can be moved into the new column"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F015",
+      "category": "column",
+      "priority": 3,
+      "description": "A user can rename a column",
+      "steps": [
+        "Click the column title",
+        "Change it and confirm",
+        "The new title is shown and persists after reload"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F016",
+      "category": "column",
+      "priority": 3,
+      "description": "A user can delete an empty column via an in-page confirmation (no native dialog)",
+      "steps": [
+        "Click 列を削除 on an empty column",
+        "An in-page confirmation appears; confirm it",
+        "The column is removed; a column with cards cannot be deleted"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F017",
+      "category": "card",
+      "priority": 3,
+      "description": "A user can attach colored labels to a card",
+      "steps": [
+        "Edit a card and choose the label 'bug'",
+        "The card shows a 'bug' badge",
+        "The label persists after reload"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F018",
+      "category": "card",
+      "priority": 3,
+      "description": "A user can archive a card and restore it from the archive",
+      "steps": [
+        "Click アーカイブ on a card; it disappears from the board",
+        "Open the archive view; the card is listed",
+        "Click 復元; the card returns to its original column"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F019",
+      "category": "column",
+      "priority": 3,
+      "description": "A column can have a WIP limit and shows a warning when exceeded",
+      "steps": [
+        "Set the WIP limit of In Progress to 2",
+        "Move three cards into In Progress",
+        "The column header shows the count as 3/2 with a warning style"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F020",
+      "category": "card",
+      "priority": 4,
+      "description": "A user can move cards between columns with drag and drop",
+      "steps": [
+        "Drag a card from To Do and drop it on In Progress",
+        "The card is now in In Progress",
+        "The arrow buttons keep working as a keyboard-accessible alternative"
+      ],
+      "passes": false
+    }
+  ]
+}

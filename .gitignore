@@ -9,3 +9,4 @@ playwright-report/
 .claude/settings.local.json
 CLAUDE.local.md
 .env*
+harness/.logs/
