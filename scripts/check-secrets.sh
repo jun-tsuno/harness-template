@@ -2,15 +2,15 @@
 # コミット前にステージされた変更にシークレット情報が含まれていないかを検査する。
 # 追加行（+で始まる行）のみを対象とし、削除行は無視する。
 
-set -euo pipefail
+set -uo pipefail
 
 PATTERNS=(
-  "password\s*[:=]\s*['\"][^'\"]{3,}"
-  "secret\s*[:=]\s*['\"][^'\"]{3,}"
-  "api[_-]?key\s*[:=]\s*['\"][^'\"]{8,}"
-  "access[_-]?token\s*[:=]\s*['\"][^'\"]{8,}"
-  "private[_-]?key\s*[:=]\s*['\"][^'\"]{8,}"
-  "-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"
+  "password[[:space:]]*[:=][[:space:]]*['\"][^'\"]{3,}"
+  "secret[[:space:]]*[:=][[:space:]]*['\"][^'\"]{3,}"
+  "api[_-]?key[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}"
+  "access[_-]?token[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}"
+  "private[_-]?key[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}"
+  "BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY"
   "sk-[a-zA-Z0-9]{20,}"
   "ghp_[a-zA-Z0-9]{36}"
   "AKIA[0-9A-Z]{16}"
@@ -25,7 +25,7 @@ fi
 
 FOUND=0
 for pattern in "${PATTERNS[@]}"; do
-  if echo "$DIFF" | grep -iEq "$pattern"; then
+  if echo "$DIFF" | grep -iE -e "$pattern" > /dev/null 2>&1; then
     echo "シークレット検出: パターン '$pattern' に一致する行がステージされています。"
     echo "機密情報は .env ファイルに移動して環境変数で参照してください。"
     FOUND=1
