@@ -1,18 +1,15 @@
 ---
-
 paths:
-
-- "tests/**"
-- "e2e/**"
-
+  - "tests/**"
+  - "e2e/**"
 ---
 
 # Testing rules
 
-- **One E2E test per feature, named by id**: `test("F009: <what the user sees>", ...)`.
-  `scripts/check-feature-list.mjs` refuses `passes: true` without such a test.
-- The E2E test must exercise every item in the feature's `steps`, as a user would (clicks and
-  typing through the UI), not by calling Server Actions or the DB directly.
+- Every acceptance criterion of a task gets an E2E test in `e2e/`. Name tests by behaviour and
+  append the issue number when there is one: `test("deletes a card (#7)", ...)`.
+- E2E tests act like a user (clicks and typing through the UI), not by calling Server Actions or
+  the DB directly, and they assert what the user sees.
 - Use the helpers in `e2e/helpers.ts`: `gotoBoard()` (waits for hydration), `column()`, `card()`,
   `addCard()`, `uniqueTitle()`. Tests share one database per run, so always use unique titles
   and never assume a column is empty unless the test created that state.

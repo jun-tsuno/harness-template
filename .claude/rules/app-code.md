@@ -1,9 +1,6 @@
 ---
-
 paths:
-
-- "src/**"
-
+  - "src/**"
 ---
 
 # App code rules

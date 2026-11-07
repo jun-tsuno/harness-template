@@ -16,7 +16,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "harness:check": "node scripts/check-feature-list.mjs",
+    "harness:check": "node scripts/check-lessons.mjs && node scripts/check-frontmatter.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm harness:check",
     "harness:test-hooks": "bash scripts/test-hooks.sh"
   },

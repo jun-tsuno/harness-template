@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stop: don't let Claude finish a turn with broken code.
-# If source/test files changed since HEAD, run typecheck + unit tests + feature list check.
+# If source/test files changed since HEAD, run typecheck + unit tests + lessons check.
 # Exit 2 sends Claude back to work with the failure output.
 set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
@@ -9,7 +9,7 @@ input="$(cat)"
 # Avoid an infinite loop: if we already blocked once in this stop cycle, let it stop.
 [[ "$(jq -r '.stop_hook_active // false' <<<"$input")" == "true" ]] && exit 0
 
-changed="$(git status --porcelain -- src tests e2e harness/feature_list.json 2>/dev/null)"
+changed="$(git status --porcelain -- src tests e2e harness/lessons.md 2>/dev/null)"
 [[ -z "$changed" ]] && exit 0
 
 run() {
@@ -22,5 +22,5 @@ run() {
 }
 run "pnpm typecheck" pnpm -s typecheck
 run "pnpm test (unit)" pnpm -s test
-run "feature list check" node scripts/check-feature-list.mjs
+run "lessons check" node scripts/check-lessons.mjs
 exit 0

@@ -1,50 +1,54 @@
 # Kanban harness demo
 
 A Next.js 16 + TypeScript kanban app that exists to exercise a Claude Code **harness**: the
-instructions, hooks, permissions, subagents and state files that let an agent build the app one
-verified feature at a time across many sessions. See `docs/harness.md` for the design.
+instructions, hooks, permissions, subagents and project memory that let an agent implement
+issues safely and get better across sessions. See `docs/harness.md` for the design.
 
 @AGENTS.md
 
-## Commands (pnpm only — never npm or yarn)
+## Project memory (read first, follow always)
 
-| Command                   | What it does                                                           |
-| ------------------------- | ---------------------------------------------------------------------- |
-| `bash harness/init.sh`    | Install deps if needed, start dev server on :3000, smoke-test          |
-| `pnpm verify`             | typecheck + biome lint + Vitest + feature list check (fast, run often) |
-| `pnpm test:e2e`           | Playwright E2E on :3100 with a fresh `data/e2e.db`                     |
-| `pnpm harness:test-hooks` | Self-test of the hook scripts                                          |
-| `pnpm format`             | biome format + safe fixes                                              |
+Lessons learned in earlier sessions — prohibitions, requirements and gotchas. They are hard rules.
+When the user corrects you or you learn something future sessions need, record it with `/learn`.
+
+@harness/lessons.md
+
+## Commands (pnpm only)
+
+| Command | What it does |
+|---|---|
+| `bash harness/init.sh` | Install deps if needed, start dev server on :3000, smoke-test |
+| `pnpm verify` | typecheck + biome lint + Vitest + harness checks (fast, run often) |
+| `pnpm test:e2e` | Playwright E2E on :3100 with a fresh `data/e2e.db` |
+| `pnpm harness:test-hooks` | Self-test of the hook scripts |
+| `pnpm format` | biome format + safe fixes (skips Markdown) |
 
 ## Layout
 
 - `src/app/` — `page.tsx` (Server Component), `actions.ts` (Server Actions), `layout.tsx`
 - `src/components/` — UI; client components only where interaction needs state
 - `src/lib/` — `board-repository.ts` (SQL, pure functions), `db.ts` (connection), `validation.ts`
-- `tests/unit/` — Vitest; `e2e/` — Playwright (one `Fxxx:` test per feature)
-- `harness/` — `feature_list.json`, `claude-progress.txt`, `init.sh`
+- `tests/unit/` — Vitest; `e2e/` — Playwright
+- `harness/` — `lessons.md` (project memory), `init.sh`
 - `.claude/` — settings, hooks, rules (path-scoped), skills, agents
 
-## Session routine (every session)
+## Workflow
 
-1. **Get bearings**: the SessionStart hook prints git state, feature status and the last progress
-   entry. Read them. Run `bash harness/init.sh`, then `pnpm test:e2e` to catch regressions first.
-2. **One feature only**: the highest-priority failing feature in `harness/feature_list.json`
-   (or the one the user named). Don't start a second feature in the same session.
-3. **Test first**: write `test("<id>: ...")` in `e2e/` covering every step; then implement.
-4. **Verify**: `pnpm verify` and `pnpm test:e2e` green, then ask the `evaluator` subagent.
-   Only a PASS lets you flip `passes` to `true`.
-5. **Hand off**: commit (`feat(<id>): ...`), append to `harness/claude-progress.txt`, and leave
-   `git status` clean.
+Tasks come from a GitHub issue or the user's prompt — not from files in this repo.
+`/implement <#issue | request>` runs the whole routine:
 
-`/next-feature` runs this routine. `/plan-features <idea>` adds features via the `planner` agent.
+1. **Understand**: read the issue/request and write user-observable acceptance criteria
+   (use the `planner` subagent for big or vague tasks). Ask when something essential is unclear.
+2. **Baseline**: `bash harness/init.sh` and `pnpm test:e2e` are green before you change anything.
+3. **Test first**: E2E tests for every acceptance criterion, then the implementation.
+4. **Verify**: `pnpm verify` + `pnpm test:e2e` green, then the `evaluator` subagent must PASS.
+5. **Finish**: commit (`feat: ... (#N)`), record new lessons with `/learn`, leave `git status` clean.
+
 `/verify` runs every check and reports.
 
 ## Hard rules
 
-- In `harness/feature_list.json` change **only** `passes`, only after verification. Hooks enforce
-  this, and a passing feature needs an `Fxxx:` E2E test.
 - Never skip, focus or delete tests to get green; never `--no-verify`, force-push or `reset --hard`.
-- Don't call a feature done because unit tests pass. Done means a user can do it in the browser.
+- Done means a user can do it in the browser, not that unit tests pass.
 - No `alert`/`confirm`/`prompt` — use in-page UI.
-- If something is unclear or blocked, record it in the progress log instead of guessing.
+- Edit `harness/lessons.md` only via `/learn`; never drop a lesson without the user's approval.

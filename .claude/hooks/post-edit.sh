@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PostToolUse(Edit|Write): fast feedback right after a file changes.
-#  - feature_list.json -> run the integrity check (only `passes` may change, evidence required)
+#  - harness/lessons.md -> validate the memory file format
 #  - .ts/.tsx/.js/.mjs/.json/.css -> biome format + lint that one file
 # Exit 2 feeds stderr back to Claude (the edit already happened; Claude must fix it).
 set -uo pipefail
@@ -9,9 +9,9 @@ file="$(jq -r '.tool_input.file_path // ""')"
 [[ -z "$file" || ! -f "$file" ]] && exit 0
 rel="${file#"$PWD"/}"
 
-if [[ "$rel" == "harness/feature_list.json" ]]; then
-  if ! out="$(node scripts/check-feature-list.mjs 2>&1)"; then
-    printf '%s\n%s\n' "$out" "Revert the disallowed change: only flip \"passes\", and only after the feature's E2E test passes." >&2
+if [[ "$rel" == "harness/lessons.md" ]]; then
+  if ! out="$(node scripts/check-lessons.mjs 2>&1)"; then
+    printf '%s\n%s\n' "$out" "Fix the entry format (see the header of harness/lessons.md)." >&2
     exit 2
   fi
   exit 0

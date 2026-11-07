@@ -22,12 +22,12 @@ grep -Eq 'git[[:space:]]+reset[[:space:]]+--hard' <<<"$cmd" \
 grep -Eq 'git[[:space:]]+commit[^;&|]*--no-verify' <<<"$cmd" \
   && block "--no-verify skips checks. Fix the failing check instead."
 
-# The feature list must only be edited with Edit/Write so the integrity hook can check it.
-# Only match when the file is the write target (redirect, sed -i, tee, mv/cp/rm on the same
-# command segment), so commands that merely mention the file (e.g. writing docs) still run.
-writes_list='(>>?[[:space:]]*[^[:space:]]*feature_list\.json)|((^|[[:space:];&|(])(sed[[:space:]]+-i|tee|mv|cp|rm)[[:space:]][^;&|]*feature_list\.json)'
-if grep -Eq "$writes_list" <<<"$cmd"; then
-  block "modify harness/feature_list.json only with the Edit tool, and only its \"passes\" fields."
+# The lessons file is project memory: edit it only with the Edit tool (via /learn) so the
+# post-edit hook validates it. Only match when the file is the write target (redirect, sed -i,
+# tee, mv/cp/rm on the same command segment); commands that merely mention it still run.
+writes_lessons='(>>?[[:space:]]*[^[:space:]]*lessons\.md)|((^|[[:space:];&|(])(sed[[:space:]]+-i|tee|mv|cp|rm)[[:space:]][^;&|]*lessons\.md)'
+if grep -Eq "$writes_lessons" <<<"$cmd"; then
+  block "edit harness/lessons.md only with the Edit tool (use /learn). Never delete lessons wholesale."
 fi
 
 # Skipping or disabling tests to get green.

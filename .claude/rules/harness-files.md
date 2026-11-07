@@ -1,18 +1,18 @@
 ---
-
 paths:
-
-- "harness/**"
-
+  - "harness/**"
+  - ".claude/**"
 ---
 
 # Harness file rules
 
-- `harness/feature_list.json`: you may ONLY change `passes` from `false` to `true`, after the
-  feature's E2E test passes and the evaluator subagent returned PASS. Never edit `id`, `category`,
-  `priority`, `description` or `steps`, never delete or reorder features. New features are appended
-  through `/plan-features`. Edit it with the Edit tool (Bash writes are blocked by a hook).
-- `harness/claude-progress.txt`: append one entry per session at the bottom using the format in the
-  file header. Never rewrite earlier entries.
+- `harness/lessons.md` is the project memory, loaded into every session through `CLAUDE.md`.
+  Change it only through `/learn` with the Edit tool (Bash writes to it are blocked by a hook).
+  Never delete or weaken a lesson without the user's approval; retire it with
+  `status: retired (<reason>)` instead. `pnpm harness:check` validates the format.
 - `harness/init.sh`: keep it idempotent. If you change how the app starts, update it in the same
   commit.
+- `.claude/hooks/*.sh`: after changing a hook, update `scripts/test-hooks.sh` and run
+  `pnpm harness:test-hooks`.
+- Markdown with YAML frontmatter (skills, agents, rules) must start with `---` on line 1 followed
+  directly by the YAML keys. Biome is configured to skip `*.md`; don't run other formatters on them.
