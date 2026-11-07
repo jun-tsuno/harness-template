@@ -61,3 +61,33 @@
 - why: Biome の Markdown フォーマッタが `---` の後に空行を入れ、`paths:` をリストに変えたため、skills・agents・rules がすべて黙って無効になった。biome.json で `*.md` を除外し、`pnpm harness:check` で frontmatter を検証している。
 - source: discovered (2026-11-07)
 - status: active
+
+## L008: 環境変数・シークレット・個人情報をコードに直書きしない
+- type: prohibition
+- why: シークレットがコードに混入するとリポジトリ履歴に残り続ける。lefthook の pre-commit フック（scripts/check-secrets.sh）が common パターンを検出してブロックする。
+- source: user correction (2026-11-07)
+- status: active
+
+## L009: コミットメッセージは `<prefix>/<説明>` 形式にする（プレフィックスは feat/chore/fix/refactor のみ）
+- type: requirement
+- why: コミット履歴の一貫性を保つため。lefthook の commit-msg フック（scripts/check-commit-msg.sh）が形式を検証してブロックする。
+- source: user correction (2026-11-07)
+- status: active
+
+## L010: ファイル名は lowerCamelCase にする（コンポーネントは PascalCase のまま）
+- type: requirement
+- why: ファイル名の命名規則を統一する。ケバブケース（例: board-repository.ts）は使わない。コンポーネントのディレクトリ・ファイル名（CardItem/CardItem.tsx）は PascalCase のまま。
+- source: user correction (2026-11-07)
+- status: active
+
+## L011: コンポーネントの単体テストは `<Name>/__test__/<name>.test.ts` に置く
+- type: requirement
+- why: テストをコンポーネントと同じディレクトリに置くことで関連性を明示する。vitest.config.ts が `src/components/**/__test__/**/*.test.ts` を自動検出する。
+- source: user correction (2026-11-07)
+- status: active
+
+## L012: JSDoc に @param・@returns・@throws は原則付けない
+- type: requirement
+- why: 型情報は TypeScript の型定義から読み取れる。タグを省略して「何をするか」を1文書くだけにする。ユーザーから明示的に指示された場合のみ付ける。
+- source: user correction (2026-11-07)
+- status: active

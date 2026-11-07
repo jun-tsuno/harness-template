@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createCard, deleteCard, moveCard, updateCard } from "@/lib/board-repository";
+import { createCard, deleteCard, moveCard, updateCard } from "@/lib/boardRepository";
 import { getDb } from "@/lib/db";
 import { parseCardInput, parseId } from "@/lib/validation";
 

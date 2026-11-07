@@ -20,6 +20,7 @@ src/
     <Name>/
       <Name>.tsx          View。props を受け取って描画するだけ
       use<Name>.ts        ロジック（state・副作用・アクション状態）。必要な場合のみ
+      __test__/           コンポーネントの単体テスト（Vitest）。任意
   lib/                    サーバー側・純粋ロジック（Next.js に依存しない）
     types.ts              ドメイン型
     board-repository.ts   SQL を純粋関数で実装（DatabaseSync を引数に取る）

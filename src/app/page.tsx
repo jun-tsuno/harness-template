@@ -1,5 +1,5 @@
 import { Board } from "@/components/Board/Board";
-import { getBoard } from "@/lib/board-repository";
+import { getBoard } from "@/lib/boardRepository";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";

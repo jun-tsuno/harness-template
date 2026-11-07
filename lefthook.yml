@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    secrets-check:
+      run: bash scripts/check-secrets.sh
+
+commit-msg:
+  commands:
+    format-check:
+      run: bash scripts/check-commit-msg.sh {1}

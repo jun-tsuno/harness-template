@@ -11,5 +11,6 @@ paths:
 - `e2e/helpers.ts` のヘルパーを使う。`gotoBoard()`（ハイドレーションを待つ）、`column()`、`card()`、`addCard()`、`uniqueTitle()`。
 - 1回の実行で DB を共有するので、タイトルは必ず `uniqueTitle()` で一意にする。テスト自身が作った状態でない限り、列が空だと仮定しない。
 - locator は role とラベル（`getByRole`、`getByLabel`）を優先し、CSS セレクタや test id は最後の手段にする。
-- 単体テスト（Vitest）は `src/lib/**` を対象とし、インメモリ DB（`new DatabaseSync(":memory:")`）を使う。
+- **ライブラリの単体テスト**（Vitest）は `tests/unit/` 配下に置き、インメモリ DB（`new DatabaseSync(":memory:")`）を使う。
+- **コンポーネントの単体テスト**は `src/components/<Name>/__test__/<name>.test.ts` に置く（例: `CardItem/__test__/cardItem.test.ts`）。
 - 既存のテストを skip、only、削除、弱体化して green にしない。テストが間違っているなら、理由をコミットメッセージに書いて直す。

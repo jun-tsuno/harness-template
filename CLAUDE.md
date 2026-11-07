@@ -27,10 +27,11 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 
 ```
 src/app/              ルーティング。page.tsx（サーバーコンポーネントでデータ取得）、actions.ts（Server Actions）、layout.tsx、globals.css
-src/components/<Name>/<Name>.tsx   View（PascalCase、1ディレクトリ1コンポーネント）
-src/components/<Name>/use<Name>.ts ロジック（state・副作用・アクション状態）
-src/lib/              サーバー側・純粋ロジック（types、board-repository、db、validation）
-tests/unit/           Vitest
+src/components/<Name>/<Name>.tsx          View（PascalCase、1ディレクトリ1コンポーネント）
+src/components/<Name>/use<Name>.ts       ロジック（state・副作用・アクション状態）
+src/components/<Name>/__test__/<n>.test.ts  コンポーネント単体テスト（任意）
+src/lib/              サーバー側・純粋ロジック（types、boardRepository、db、validation）
+tests/unit/           Vitest（lib の単体テスト）
 e2e/                  Playwright と helpers.ts
 harness/              lessons.md（記憶）、init.sh
 .claude/              settings、hooks、rules、skills、agents
@@ -43,7 +44,8 @@ scripts/              ハーネス用の検査スクリプト
 
 - コンポーネントは `<Name>/<Name>.tsx`、フックは `<Name>/use<Name>.ts`。View とロジックを分け、React のフックは View で直接呼ばない。
 - データ取得は `src/app/` のサーバーコンポーネントで行い、props で渡す。更新は Server Actions。
-- 関数には JSDoc を付ける。型は `type`。`interface` は `type` で表現できない場合だけ使い、`// interface: <理由>` を付ける。
+- 関数には JSDoc を付ける（何をするかを1文、タグは不要）。型は `type`。`interface` は `type` で表現できない場合だけ使い、`// interface: <理由>` を付ける。
+- ファイル名は lowerCamelCase（例: `boardRepository.ts`）。コンポーネントのみ PascalCase。
 - CSS は Tailwind。インラインの CSS と、CSS ファイルの追加は禁止。
 
 ## ワークフロー
@@ -54,7 +56,7 @@ scripts/              ハーネス用の検査スクリプト
 2. **ベースライン**: 変更前に `bash harness/init.sh` と `pnpm test:e2e` が green であることを確認する。
 3. **テストを先に書く**: 受け入れ条件ごとに E2E テストを書き、それから実装する。
 4. **検証**: `pnpm verify` と `pnpm test:e2e` が green になったら、`evaluator` サブエージェントの PASS を得る。
-5. **仕上げ**: コミット（`feat: ... (#N)`）し、新しい教訓を `/learn` で記録し、`git status` をクリーンにする。
+5. **仕上げ**: コミット（`feat/<説明> (#N)` 形式、プレフィックスは `feat/chore/fix/refactor` のみ）し、新しい教訓を `/learn` で記録し、`git status` をクリーンにする。
 
 `/verify` はすべてのチェックを実行して報告する。
 
@@ -64,3 +66,4 @@ scripts/              ハーネス用の検査スクリプト
 - 「完了」とは、ユーザーがブラウザでその操作をできること。単体テストが通ることではない。
 - `alert`・`confirm`・`prompt` は使わず、画面内の UI で確認する。
 - `harness/lessons.md` は `/learn` 経由でのみ編集し、ユーザーの承認なしに教訓を消さない。
+- **環境変数・シークレット・個人情報をコードに直書きしない**。必ず `.env` ファイルに移し、`process.env.XXX` で参照する。`.env*` は `.gitignore` 済み。lefthook の pre-commit フックがシークレットパターンを検出してブロックする。

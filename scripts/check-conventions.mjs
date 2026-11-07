@@ -49,6 +49,7 @@ if (!existsSync(SRC)) {
   report(SRC, 0, "src/ がありません");
 } else {
   for (const name of readdirSync(SRC)) {
+    if (name.startsWith(".")) continue;
     if (!SRC_TOP_LEVEL.has(name)) {
       report(join(SRC, name), 0, `src/ 直下に置けるのは ${[...SRC_TOP_LEVEL].join(", ")} だけです`);
     }
@@ -72,8 +73,14 @@ if (existsSync(componentsDir)) {
       report(path, 0, "コンポーネントのディレクトリ名は PascalCase にしてください");
     if (!existsSync(join(path, `${name}.tsx`))) report(path, 0, `${name}/${name}.tsx がありません`);
     for (const file of readdirSync(path)) {
+      if (file.startsWith(".")) continue;
+      if (file === "__test__") continue;
       if (file !== `${name}.tsx` && !HOOK_FILE.test(file)) {
-        report(join(path, file), 0, `置けるのは ${name}.tsx と use<Name>.ts（フック）だけです`);
+        report(
+          join(path, file),
+          0,
+          `置けるのは ${name}.tsx と use<Name>.ts（フック）、__test__/ ディレクトリだけです`,
+        );
       }
     }
   }

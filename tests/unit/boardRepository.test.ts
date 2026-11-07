@@ -9,7 +9,7 @@ import {
   moveCard,
   seedDefaultColumns,
   updateCard,
-} from "@/lib/board-repository";
+} from "@/lib/boardRepository";
 
 let db: DatabaseSync;
 
