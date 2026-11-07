@@ -91,3 +91,9 @@
 - why: 型情報は TypeScript の型定義から読み取れる。タグを省略して「何をするか」を1文書くだけにする。ユーザーから明示的に指示された場合のみ付ける。
 - source: user correction (2026-11-07)
 - status: active
+
+## L013: デプロイ・特権操作のガードレールは settings.json の deny と guard-bash.sh の二段構えにする
+- type: requirement
+- why: settings.json の deny は先頭マッチの glob のみで、「任意ツール + deploy サブコマンド」のようなプラットフォーム非依存のパターンを捕捉できない。guard-bash.sh の正規表現でこの隙間を埋める。sudo・kubectl・terraform 等の先頭固定パターンは settings.json に、deploy サブコマンド検出は guard-bash.sh に分けて書く。CLAUDE.md の絶対ルールにも文書化する。
+- source: user correction (2026-11-07)
+- status: active
