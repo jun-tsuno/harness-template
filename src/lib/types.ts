@@ -1,3 +1,4 @@
+/** カード */
 export type Card = {
   id: number;
   columnId: number;
@@ -7,6 +8,7 @@ export type Card = {
   createdAt: string;
 };
 
+/** 列（含まれるカードを持つ） */
 export type Column = {
   id: number;
   title: string;
@@ -14,4 +16,5 @@ export type Column = {
   cards: Card[];
 };
 
+/** カードの移動方向 */
 export type MoveDirection = "left" | "right";

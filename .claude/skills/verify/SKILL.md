@@ -1,14 +1,13 @@
 ---
 name: verify
-description: Run the full verification suite (typecheck, lint, unit tests, lessons file check, hook self-test, E2E) and report a pass/fail summary. Use before committing or when asked whether the project is healthy.
+description: すべての検証（typecheck・lint・規約チェック・単体テスト・ハーネスチェック・フックのセルフテスト・E2E）を実行し、結果を一覧で報告する。コミット前や、プロジェクトが健全か聞かれたときに使う。
 allowed-tools: Bash(pnpm verify) Bash(pnpm test:e2e) Bash(pnpm harness:test-hooks) Bash(git status)
 ---
 
-Run these in order and stop at the first failure:
+次の順で実行し、最初に失敗したところで止める。
 
-1. `pnpm verify` (typecheck, lint, unit tests, `harness/lessons.md` format)
+1. `pnpm verify`（typecheck、lint、規約チェック、単体テスト、`harness/lessons.md` と frontmatter の検証）
 2. `pnpm harness:test-hooks`
 3. `pnpm test:e2e`
 
-Report a short table: check | result | key failure lines. For a failure, quote the first relevant
-error and name the file:line to look at. Don't fix anything unless the user asked you to.
+結果は「チェック | 結果 | 主な失敗行」の表にして日本語で報告する。失敗したら、最初の関連エラーを引用し、見るべき file:line を示す。ユーザーに頼まれない限り修正はしない。

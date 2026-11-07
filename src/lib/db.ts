@@ -5,7 +5,11 @@ import { migrate, seedDefaultColumns } from "./board-repository";
 
 const globalForDb = globalThis as unknown as { __kanbanDb?: DatabaseSync };
 
-/** Returns the process-wide SQLite connection. Server-side only. */
+/**
+ * プロセス共通の SQLite 接続を返す（サーバー専用）。初回呼び出し時にマイグレーションと初期列の作成を行う。
+ * 保存先は環境変数 `DATABASE_PATH`（既定 `data/kanban.db`）。
+ * @returns SQLite 接続
+ */
 export function getDb(): DatabaseSync {
   if (globalForDb.__kanbanDb) return globalForDb.__kanbanDb;
 

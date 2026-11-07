@@ -4,6 +4,8 @@ Claude Code のハーネス（指示・フック・権限・サブエージェ�
 
 - タスクは GitHub Issue かプロンプトで指示します。リポジトリでは管理しません。
 - セッションで学んだ禁止事項などは `harness/lessons.md` に記録され、毎セッション自動で読み込まれます。
+- 応答は日本語です（`settings.json` の `language`）。ルール・エージェント・スキルも日本語で書いています。
+- コンポーネントの書き方とディレクトリ構成は、ルール（指示）と検査スクリプト（強制）の両方でハーネスに組み込んでいます。
 
 設計の詳細は [`docs/harness.md`](docs/harness.md) にあります。
 
@@ -33,7 +35,8 @@ bash harness/init.sh   # 依存確認 → dev サーバ起動 (http://localhost:
 | コマンド | 内容 |
 |---|---|
 | `pnpm dev` | 開発サーバ |
-| `pnpm verify` | typecheck + lint (Biome) + unit (Vitest) + ハーネスチェック |
+| `pnpm verify` | typecheck + lint (Biome) + 規約チェック + unit (Vitest) + ハーネスチェック |
+| `pnpm lint:conventions` | コンポーネントの配置・View/ロジック分離・JSDoc・type・Tailwind・ディレクトリ構成 |
 | `pnpm test:e2e` | Playwright E2E（`data/e2e.db` を毎回作り直す） |
 | `pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter を検証 |
 | `pnpm harness:test-hooks` | フックスクリプトのセルフテスト |
@@ -45,6 +48,21 @@ bash harness/init.sh   # 依存確認 → dev サーバ起動 (http://localhost:
 - ←/→ ボタンで隣の列へ移動
 - 列ごとのカード件数を表示
 - SQLite（`node:sqlite`）に保存するので、リロードしても残る
+
+スタイルは Tailwind CSS v4 です。コンポーネントは次の形で配置しています。
+
+```
+src/components/
+  Board/Board.tsx                ボード全体（View）
+  BoardColumn/BoardColumn.tsx    列（View）
+  CardItem/CardItem.tsx          カード（View）
+  CardItem/useCardItem.ts        表示/編集モードと保存（ロジック）
+  CardEditForm/CardEditForm.tsx  編集フォーム（View）
+  AddCardForm/AddCardForm.tsx    追加フォーム（View）
+  AddCardForm/useAddCardForm.ts  送信状態（ロジック）
+  Button/Button.tsx              共通ボタン
+  HydrationMarker/...            E2E 用のハイドレーション完了マーカー
+```
 
 ## ハーネスの構成
 
@@ -60,7 +78,7 @@ AGENTS.md                      # next dev が生成する Next.js 16 向けの�
     guard-bash.sh              # 危険なコマンドと記憶の破壊をブロック
     post-edit.sh               # lessons.md の検証と biome
     stop-verify.sh             # 壊れたままターンを終えさせない
-  rules/                       # paths 限定ルール（app / testing / harness）
+  rules/                       # paths 限定ルール（structure / components / coding-style / testing / harness-files）
   skills/
     implement/                 # Issue・プロンプト駆動の実装フロー
     learn/                     # 記憶の追加・更新
@@ -74,5 +92,6 @@ harness/
 scripts/
   check-lessons.mjs            # lessons.md の形式チェック
   check-frontmatter.mjs        # skills/agents/rules の frontmatter チェック
+  check-conventions.mjs        # コーディング規約・ディレクトリ構成のチェック
   test-hooks.sh                # フックのセルフテスト
 ```

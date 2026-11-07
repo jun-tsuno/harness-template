@@ -1,34 +1,27 @@
 ---
 name: learn
-description: Record a lasting prohibition, requirement or gotcha in the project memory (harness/lessons.md), which CLAUDE.md loads into every future session. Use when the user corrects you or states a standing rule, when a hook blocked you for a reason worth remembering, or after losing time to a non-obvious pitfall.
-argument-hint: "<the rule or what went wrong>"
+description: 恒久的な禁止事項・必須事項・注意点を、プロジェクトの記憶（harness/lessons.md）に記録する。この記憶は CLAUDE.md 経由で今後の全セッションに読み込まれる。ユーザーに指摘されたり恒久ルールを示されたりしたとき、フックに覚えておくべき理由でブロックされたとき、分かりにくい落とし穴で時間を失ったときに使う。
+argument-hint: "<ルール、または何が起きたか>"
 ---
 
-# Record a lesson: $ARGUMENTS
+# 教訓を記録する: $ARGUMENTS
 
-1. Read `harness/lessons.md`.
-2. Decide whether this deserves a lesson:
-   - **Yes**: it should apply to future sessions (a standing preference, a prohibition, a pitfall
-     in this codebase or toolchain).
-   - **No**: a one-off instruction for the current task, or something already obvious from the
-     code. Tell the user you're not recording it and why.
-3. If an existing lesson covers it, **update that entry** (sharpen the rule, extend `why`) instead
-   of adding a duplicate. If it contradicts an active lesson, ask the user which one wins and set
-   the loser to `status: retired (<reason>)`.
-4. Otherwise append a new entry at the end with the next id, using the Edit tool:
+1. `harness/lessons.md` を読む。
+2. 教訓として残す価値があるかを判断する。
+   - **残す**: 今後のセッションにも適用すべきもの（恒久的な好み、禁止事項、このコードベースやツールの落とし穴）。
+   - **残さない**: 今回のタスクだけの一時的な指示や、コードを見れば明らかなこと。記録しない理由をユーザーに伝える。
+3. 既存の教訓で同じ内容をカバーしているなら、重複させずに**その項目を更新する**（ルールを具体的にする、`why` を補う）。有効な教訓と矛盾する場合は、どちらを優先するかユーザーに確認し、外す方を `status: retired (<理由>)` にする。
+4. それ以外は、次の ID で末尾に追加する。Edit ツールを使う。
 
    ```
-   ## L<NNN>: <imperative rule, one line, specific>
+   ## L<NNN>: <命令形のルール。1行で具体的に>
    - type: prohibition | requirement | gotcha
-   - why: <what went wrong or why it matters, one or two sentences>
+   - why: <何が起きたか、なぜ重要か。1〜2文>
    - source: <user correction | hook block | issue #N | discovered> (<YYYY-MM-DD>)
    - status: active
    ```
 
-   Write the rule so that a future session with no context can follow it: name the command, file
-   or API, and say what to do instead.
-5. `pnpm harness:check` must pass (the post-edit hook also runs it).
-6. If the lesson is stable and tied to specific files, suggest promoting it to a path-scoped rule
-   in `.claude/rules/` (then set `status: promoted -> <path>`). If the lesson is something that
-   must never happen, suggest enforcing it with a hook as well.
-7. Tell the user which entry you added or changed.
+   文脈を知らない将来のセッションでも従えるように書く。コマンド、ファイル、API の名前を出し、代わりに何をすべきかを書く。日本語で書く（識別子やコマンドはそのまま）。
+5. `pnpm harness:check` が通ること（編集後フックも実行する）。
+6. 特定のファイルに結びついた安定した教訓は、`.claude/rules/` のルールへの昇格を提案する（昇格したら `status: promoted -> <path>`）。絶対に起きてはいけないことなら、フックや `scripts/check-conventions.mjs` での強制も提案する。
+7. どの項目を追加・変更したかをユーザーに伝える。

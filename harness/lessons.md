@@ -1,68 +1,63 @@
-# Lessons learned
+# 教訓（プロジェクトの記憶）
 
-Prohibitions and requirements learned in past sessions. `CLAUDE.md` imports this file, so it is
-loaded into every session. **Follow every lesson here.** If one conflicts with a request, say so
-before acting.
+過去のセッションで学んだ禁止事項・必須事項・注意点です。`CLAUDE.md` がこのファイルを取り込むので、毎セッション読み込まれます。**ここにある教訓にはすべて従ってください。** 依頼と教訓が矛盾する場合は、作業する前にそのことを伝えてください。
 
-How to maintain this file (details: `/learn`):
+このファイルの管理方法（詳細は `/learn`）:
 
-- Add an entry when the user corrects you, a hook blocks you for a reason worth remembering, or
-  you find a non-obvious gotcha that cost time. One lesson per entry, imperative, specific.
-- Edit only with the Edit tool. Never delete a lesson without the user's approval; to retire one,
-  set `status: retired` and say why.
-- Keep the file under 200 lines. When a lesson is stable and tied to specific files, promote it to
-  `.claude/rules/*.md` and mark it `status: promoted -> <rule file>`.
+- ユーザーに指摘されたとき、フックに覚えておくべき理由でブロックされたとき、分かりにくい落とし穴で時間を失ったときに追加する。1エントリに1つの教訓を、命令形で具体的に書く。
+- 編集は Edit ツールだけで行う。ユーザーの承認なしに教訓を削除しない。不要になったら `status: retired (<理由>)` にして理由を書く。
+- 200 行以内に保つ。特定のファイルに結びついた安定した教訓は `.claude/rules/*.md` に昇格させ、`status: promoted -> <ルールファイル>` にする。
 
-Entry format:
+エントリの形式（キーは英語のまま、値は日本語）:
 
 ```
-## L<NNN>: <imperative rule>
+## L<NNN>: <命令形のルール>
 - type: prohibition | requirement | gotcha
-- why: <what went wrong or why it matters>
+- why: <何が起きたか / なぜ重要か>
 - source: <user correction | hook block | issue #N | discovered> (<YYYY-MM-DD>)
-- status: active | retired (<reason>) | promoted -> <path>
+- status: active | retired (<理由>) | promoted -> <path>
 ```
 
 ---
 
-## L001: Use http://localhost (not 127.0.0.1) for the dev server in E2E and browser checks
+## L001: E2E とブラウザ確認では dev サーバに http://localhost でアクセスする（127.0.0.1 は使わない）
 - type: gotcha
-- why: Next.js 16 blocks dev resources (/_next/*) for non-localhost origins, so the page never hydrates and every click silently does nothing.
+- why: Next.js 16 は localhost 以外のオリジンからの開発用リソース（/_next/*）をブロックする。ページがハイドレーションされず、クリックが黙って何も起こさなくなる。
 - source: discovered (2026-11-04)
 - status: active
 
-## L002: Do not reset the E2E database in Playwright globalSetup
+## L002: Playwright の globalSetup で E2E 用 DB を消さない
 - type: prohibition
-- why: Playwright starts webServer before globalSetup; deleting the DB under a running server makes every write fail. Reset it inside the webServer command (scripts/reset-e2e-db.mjs).
+- why: Playwright は globalSetup より先に webServer を起動する。起動中のサーバの下で DB を消すと書き込みがすべて失敗する。リセットは webServer のコマンド内（scripts/reset-e2e-db.mjs）で行う。
 - source: discovered (2026-11-04)
 - status: active
 
-## L003: Wait for hydration (gotoBoard / html[data-hydrated="true"]) before interacting in E2E
+## L003: E2E では操作の前にハイドレーションを待つ（gotoBoard / html[data-hydrated="true"]）
 - type: requirement
-- why: Clicking before React hydrates either does nothing (client handlers) or double-submits forms.
+- why: ハイドレーション前にクリックすると、クライアントのハンドラが動かないか、フォームが二重送信される。
 - source: discovered (2026-11-04)
 - status: active
 
-## L004: Commit AGENTS.md as next dev writes it; do not delete or edit it
+## L004: AGENTS.md は next dev が書き出したままコミットし、削除や編集をしない
 - type: prohibition
-- why: next dev regenerates it on every run, so removing it only leaves a dirty tree. CLAUDE.md imports it.
+- why: next dev が実行のたびに再生成するので、消しても差分が残るだけ。CLAUDE.md が取り込んでいる。
 - source: discovered (2026-11-04)
 - status: active
 
-## L005: After `biome migrate`, check that linter rules are still enabled
+## L005: `biome migrate` の後は、lint ルールが有効なままか確認する
 - type: gotcha
-- why: Migrating `"recommended": true` produced `"preset": "none"`, which silently disabled all lint rules.
+- why: `"recommended": true` を移行すると `"preset": "none"` になり、lint ルールがすべて黙って無効になった。
 - source: discovered (2026-11-04)
 - status: active
 
-## L006: Use pnpm for every package operation; never npm or yarn
+## L006: パッケージ操作はすべて pnpm で行う（npm・yarn は使わない）
 - type: requirement
-- why: The project is pinned to pnpm (packageManager, pnpm-lock.yaml); other clients create conflicting lockfiles.
+- why: プロジェクトは pnpm に固定されている（packageManager、pnpm-lock.yaml）。他のクライアントは競合するロックファイルを作る。
 - source: user correction (2026-11-04)
 - status: active
 
-## L007: Never run Biome (or any formatter) on Markdown files with YAML frontmatter
+## L007: YAML frontmatter を持つ Markdown に Biome（や他のフォーマッタ）をかけない
 - type: prohibition
-- why: Biome's Markdown formatter inserted blank lines after `---` and turned `paths:` into a list, silently breaking every skill, agent and rule. biome.json now excludes `*.md`, and `pnpm harness:check` validates frontmatter.
+- why: Biome の Markdown フォーマッタが `---` の後に空行を入れ、`paths:` をリストに変えたため、skills・agents・rules がすべて黙って無効になった。biome.json で `*.md` を除外し、`pnpm harness:check` で frontmatter を検証している。
 - source: discovered (2026-11-07)
 - status: active

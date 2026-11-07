@@ -1,54 +1,66 @@
-# Kanban harness demo
+# カンバン ハーネスデモ
 
-A Next.js 16 + TypeScript kanban app that exists to exercise a Claude Code **harness**: the
-instructions, hooks, permissions, subagents and project memory that let an agent implement
-issues safely and get better across sessions. See `docs/harness.md` for the design.
+Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**ハーネス**を検証するリポジトリ。ハーネスとは、指示・フック・権限・サブエージェント・プロジェクトの記憶を組み合わせ、エージェントに Issue を安全に実装させ、セッションを重ねるほど同じ失敗をしなくさせる仕組みのこと。設計は `docs/harness.md` を参照。
+
+**応答・コードコメント・JSDoc は日本語で書く**（識別子、コマンド、ファイル名はそのまま）。
 
 @AGENTS.md
 
-## Project memory (read first, follow always)
+## プロジェクトの記憶（最初に読み、常に従う）
 
-Lessons learned in earlier sessions — prohibitions, requirements and gotchas. They are hard rules.
-When the user corrects you or you learn something future sessions need, record it with `/learn`.
+過去のセッションで学んだ禁止事項・必須事項・注意点。ハードルールとして扱う。ユーザーに指摘されたときや、今後のセッションに必要なことを学んだときは `/learn` で記録する。
 
 @harness/lessons.md
 
-## Commands (pnpm only)
+## コマンド（pnpm のみ）
 
-| Command | What it does |
+| コマンド | 内容 |
 |---|---|
-| `bash harness/init.sh` | Install deps if needed, start dev server on :3000, smoke-test |
-| `pnpm verify` | typecheck + biome lint + Vitest + harness checks (fast, run often) |
-| `pnpm test:e2e` | Playwright E2E on :3100 with a fresh `data/e2e.db` |
-| `pnpm harness:test-hooks` | Self-test of the hook scripts |
-| `pnpm format` | biome format + safe fixes (skips Markdown) |
+| `bash harness/init.sh` | 必要なら依存をインストールし、:3000 で dev サーバを起動してスモークテスト |
+| `pnpm verify` | typecheck + biome lint + 規約チェック + Vitest + ハーネスチェック（速いので頻繁に実行） |
+| `pnpm lint:conventions` | コンポーネントの配置・View/ロジック分離・JSDoc・type・Tailwind・ディレクトリ構成の検査 |
+| `pnpm test:e2e` | Playwright E2E（:3100、毎回まっさらな `data/e2e.db`） |
+| `pnpm harness:test-hooks` | フックのセルフテスト |
+| `pnpm format` | biome の format と安全な修正（Markdown は対象外） |
 
-## Layout
+## ディレクトリ構成
 
-- `src/app/` — `page.tsx` (Server Component), `actions.ts` (Server Actions), `layout.tsx`
-- `src/components/` — UI; client components only where interaction needs state
-- `src/lib/` — `board-repository.ts` (SQL, pure functions), `db.ts` (connection), `validation.ts`
-- `tests/unit/` — Vitest; `e2e/` — Playwright
-- `harness/` — `lessons.md` (project memory), `init.sh`
-- `.claude/` — settings, hooks, rules (path-scoped), skills, agents
+```
+src/app/              ルーティング。page.tsx（サーバーコンポーネントでデータ取得）、actions.ts（Server Actions）、layout.tsx、globals.css
+src/components/<Name>/<Name>.tsx   View（PascalCase、1ディレクトリ1コンポーネント）
+src/components/<Name>/use<Name>.ts ロジック（state・副作用・アクション状態）
+src/lib/              サーバー側・純粋ロジック（types、board-repository、db、validation）
+tests/unit/           Vitest
+e2e/                  Playwright と helpers.ts
+harness/              lessons.md（記憶）、init.sh
+.claude/              settings、hooks、rules、skills、agents
+scripts/              ハーネス用の検査スクリプト
+```
 
-## Workflow
+詳細なルールは `.claude/rules/` にあり、該当ファイルを扱うときに読み込まれる（structure / components / coding-style / testing / harness-files）。
 
-Tasks come from a GitHub issue or the user's prompt — not from files in this repo.
-`/implement <#issue | request>` runs the whole routine:
+## コーディング規約（要点）
 
-1. **Understand**: read the issue/request and write user-observable acceptance criteria
-   (use the `planner` subagent for big or vague tasks). Ask when something essential is unclear.
-2. **Baseline**: `bash harness/init.sh` and `pnpm test:e2e` are green before you change anything.
-3. **Test first**: E2E tests for every acceptance criterion, then the implementation.
-4. **Verify**: `pnpm verify` + `pnpm test:e2e` green, then the `evaluator` subagent must PASS.
-5. **Finish**: commit (`feat: ... (#N)`), record new lessons with `/learn`, leave `git status` clean.
+- コンポーネントは `<Name>/<Name>.tsx`、フックは `<Name>/use<Name>.ts`。View とロジックを分け、React のフックは View で直接呼ばない。
+- データ取得は `src/app/` のサーバーコンポーネントで行い、props で渡す。更新は Server Actions。
+- 関数には JSDoc を付ける。型は `type`。`interface` は `type` で表現できない場合だけ使い、`// interface: <理由>` を付ける。
+- CSS は Tailwind。インラインの CSS と、CSS ファイルの追加は禁止。
 
-`/verify` runs every check and reports.
+## ワークフロー
 
-## Hard rules
+タスクは GitHub Issue かユーザーのプロンプトで渡される（リポジトリ内のファイルでは管理しない）。`/implement <#issue | 依頼>` で次の流れを実行する。
 
-- Never skip, focus or delete tests to get green; never `--no-verify`, force-push or `reset --hard`.
-- Done means a user can do it in the browser, not that unit tests pass.
-- No `alert`/`confirm`/`prompt` — use in-page UI.
-- Edit `harness/lessons.md` only via `/learn`; never drop a lesson without the user's approval.
+1. **理解**: Issue や依頼を読み、ユーザーが観察できる受け入れ条件を書く。大きいタスクや曖昧なタスクは `planner` サブエージェントを使う。肝心な点が不明なら確認する。
+2. **ベースライン**: 変更前に `bash harness/init.sh` と `pnpm test:e2e` が green であることを確認する。
+3. **テストを先に書く**: 受け入れ条件ごとに E2E テストを書き、それから実装する。
+4. **検証**: `pnpm verify` と `pnpm test:e2e` が green になったら、`evaluator` サブエージェントの PASS を得る。
+5. **仕上げ**: コミット（`feat: ... (#N)`）し、新しい教訓を `/learn` で記録し、`git status` をクリーンにする。
+
+`/verify` はすべてのチェックを実行して報告する。
+
+## 絶対のルール
+
+- テストを skip・only・削除して green にしない。`--no-verify`、force push、`reset --hard` は使わない。
+- 「完了」とは、ユーザーがブラウザでその操作をできること。単体テストが通ることではない。
+- `alert`・`confirm`・`prompt` は使わず、画面内の UI で確認する。
+- `harness/lessons.md` は `/learn` 経由でのみ編集し、ユーザーの承認なしに教訓を消さない。

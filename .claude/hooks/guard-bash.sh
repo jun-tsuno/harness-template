@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash): block commands that are destructive or that bypass the harness.
-# Exit 2 = block; stderr is shown to Claude as the reason.
+# PreToolUse(Bash): 破壊的なコマンドや、ハーネスを迂回するコマンドをブロックする。
+# exit 2 = ブロック。stderr が理由として Claude に表示される。
 set -uo pipefail
 cmd="$(jq -r '.tool_input.command // ""')"
 
 block() {
-  echo "Blocked by .claude/hooks/guard-bash.sh: $1" >&2
+  echo "guard-bash.sh によりブロック: $1" >&2
   exit 2
 }
 
-# Destructive file operations outside the project tree.
+# プロジェクト外への再帰削除
 if grep -Eq '(^|[;&|[:space:]])rm[[:space:]]+(-[a-zA-Z]*[rf][a-zA-Z]*[[:space:]]+)+(/|~|\$HOME|\.\.)([[:space:]/]|$)' <<<"$cmd"; then
-  block "recursive rm on /, ~, \$HOME or .. is not allowed."
+  block "/、~、\$HOME、.. に対する再帰的な rm は禁止です。"
 fi
 
-# History rewriting / bypassing verification.
+# 履歴の書き換え・検証の迂回
 grep -Eq 'git[[:space:]]+push[^;&|]*(--force|-f([[:space:]]|$))' <<<"$cmd" \
-  && block "force push is not allowed. Create a new commit instead."
+  && block "force push は禁止です。新しいコミットで対応してください。"
 grep -Eq 'git[[:space:]]+reset[[:space:]]+--hard' <<<"$cmd" \
-  && block "git reset --hard discards work. Use git revert or git stash."
+  && block "git reset --hard は作業を失います。git revert か git stash を使ってください。"
 grep -Eq 'git[[:space:]]+commit[^;&|]*--no-verify' <<<"$cmd" \
-  && block "--no-verify skips checks. Fix the failing check instead."
+  && block "--no-verify はチェックを飛ばします。失敗しているチェックを直してください。"
 
-# The lessons file is project memory: edit it only with the Edit tool (via /learn) so the
-# post-edit hook validates it. Only match when the file is the write target (redirect, sed -i,
-# tee, mv/cp/rm on the same command segment); commands that merely mention it still run.
+# 記憶ファイルは Edit ツール（/learn）でのみ編集し、post-edit フックで検証させる。
+# 書き込み先になっている場合だけ検出する（リダイレクト、sed -i、tee、同じコマンド区切り内の mv/cp/rm）。
+# ファイル名に言及するだけのコマンド（ドキュメントの作成など）は通す。
 writes_lessons='(>>?[[:space:]]*[^[:space:]]*lessons\.md)|((^|[[:space:];&|(])(sed[[:space:]]+-i|tee|mv|cp|rm)[[:space:]][^;&|]*lessons\.md)'
 if grep -Eq "$writes_lessons" <<<"$cmd"; then
-  block "edit harness/lessons.md only with the Edit tool (use /learn). Never delete lessons wholesale."
+  block "harness/lessons.md は Edit ツール（/learn）でのみ編集してください。教訓をまとめて消すことは禁止です。"
 fi
 
-# Skipping or disabling tests to get green.
+# テストを飛ばして green にする
 grep -Eq '(test|it|describe)\.(skip|only)|--passWithNoTests' <<<"$cmd" \
-  && block "skipping/focusing tests is not allowed. Fix the code or the test."
+  && block "テストの skip / only は禁止です。コードかテストを直してください。"
 
 exit 0

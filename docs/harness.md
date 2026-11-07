@@ -74,12 +74,40 @@
 - status: active | retired (<reason>) | promoted -> <path>
 ```
 
+## 言語
+
+- `.claude/settings.json` の `"language": "japanese"` で、セッションの応答を日本語にしている（Claude Code の公式設定）。
+- `CLAUDE.md`、rules、agents、skills、教訓、フックのメッセージはすべて日本語で書いている。コードコメントと JSDoc も日本語。識別子、コマンド、ファイル名は英語のまま。
+
+## コーディング規約とディレクトリ構成
+
+規約は「指示」と「強制」の両方でハーネスに組み込んでいる。
+
+| 規約 | 指示（rules） | 強制（`scripts/check-conventions.mjs`） |
+|---|---|---|
+| `src/` 直下は `app/`・`components/`・`lib/` のみ | `structure.md` | 他のディレクトリがあればエラー |
+| コンポーネントは `<Name>/<Name>.tsx`（PascalCase） | `components.md` | ディレクトリ外の .tsx、名前の不一致、`<Name>.tsx` の欠落はエラー |
+| フックは `<Name>/use<Name>.ts` | `components.md` | コンポーネントのディレクトリに `<Name>.tsx` と `use*.ts` 以外があればエラー |
+| View とロジックの分離 | `components.md` | View（.tsx）で `useState`・`useEffect`・`useActionState` などを呼んだらエラー |
+| データ取得はサーバーコンポーネント | `components.md` | コンポーネントやフックから `@/lib/db`・`board-repository`・`fetch` を使ったらエラー |
+| 関数に JSDoc | `coding-style.md` | トップレベルの関数に `/** */` がなければエラー |
+| 型は `type`、`interface` は例外 | `coding-style.md` | `// interface: <理由>` のない `interface` はエラー |
+| Tailwind、インライン CSS 禁止 | `components.md` | `style=` / `<style>`、`globals.css` 以外の CSS、layout 以外での CSS import はエラー |
+
+検査は次の3か所で実行される。
+
+- **編集の直後**: `post-edit.sh` が `src/` の編集ごとに実行し、違反を Claude に返す。
+- **ターンの終わり**: `stop-verify.sh` が実行し、違反があれば終わらせない。
+- **`pnpm verify`**: evaluator も実行する。
+
+機械的に判定できない部分（View に分岐の多いロジックが残っていないか、JSDoc が実態と合っているか）は、evaluator がレビューする。
+
 ## 構成要素
 
 ### 指示
 
 - **`CLAUDE.md`**: 作業の流れ、コマンド、禁止事項を書く。`@AGENTS.md`（`next dev` が自動生成する Next.js 16 向けの注意書き）と `@harness/lessons.md` を取り込む。
-- **`.claude/rules/*.md`**: `paths` を指定し、該当ファイルを扱うときだけ読み込まれるルール（app-code / testing / harness-files）。
+- **`.claude/rules/*.md`**: `paths` を指定し、該当ファイルを扱うときだけ読み込まれるルール（structure / components / coding-style / testing / harness-files）。
 
 ### 強制（hooks）
 
@@ -88,8 +116,8 @@
 | `session-start.sh` | SessionStart | git の状態と、有効な教訓の件数を注入する。`node_modules` がなければ install | stdout をコンテキストに追加 |
 | `lesson-capture.sh` | UserPromptSubmit | 指摘や恒久ルールらしい発言を検出し、`/learn` を促す | stdout をコンテキストに追加 |
 | `guard-bash.sh` | PreToolUse(Bash) | `rm -rf /`、force push、`reset --hard`、`--no-verify`、テストの skip、lessons.md の上書き・削除を止める | exit 2 で実行前にブロック |
-| `post-edit.sh` | PostToolUse(Edit/Write) | lessons.md の形式を検証し、コードには biome を実行する | exit 2 で修正を促す |
-| `stop-verify.sh` | Stop | src/tests/e2e/lessons に変更があれば、typecheck・unit・lessons チェックが通るまで終わらせない | exit 2 で作業に戻す |
+| `post-edit.sh` | PostToolUse(Edit/Write) | lessons.md の形式、`.claude/**/*.md` の frontmatter を検証し、コードには biome と規約チェックを実行する | exit 2 で修正を促す |
+| `stop-verify.sh` | Stop | src/tests/e2e/lessons に変更があれば、typecheck・規約・unit・lessons チェックが通るまで終わらせない | exit 2 で作業に戻す |
 
 `settings.json` の permissions は、検証系のコマンドを allow、依存の追加と push を ask、秘密情報の読み取りと force push を deny にしている。
 

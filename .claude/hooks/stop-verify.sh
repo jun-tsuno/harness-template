@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Stop: don't let Claude finish a turn with broken code.
-# If source/test files changed since HEAD, run typecheck + unit tests + lessons check.
-# Exit 2 sends Claude back to work with the failure output.
+# Stop: 壊れた状態のままターンを終えさせない。
+# src / tests / e2e / harness/lessons.md に未コミットの変更があれば、
+# 型チェック・規約チェック・単体テスト・記憶ファイルチェックを実行する。
+# exit 2 で失敗内容を Claude に返し、作業を続けさせる。
 set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
 input="$(cat)"
 
-# Avoid an infinite loop: if we already blocked once in this stop cycle, let it stop.
+# 無限ループ防止: このフックで一度差し戻した直後なら終了を許可する
 [[ "$(jq -r '.stop_hook_active // false' <<<"$input")" == "true" ]] && exit 0
 
 changed="$(git status --porcelain -- src tests e2e harness/lessons.md 2>/dev/null)"
@@ -16,11 +17,12 @@ run() {
   local label="$1"
   shift
   if ! out="$("$@" 2>&1)"; then
-    printf 'Stop blocked: %s failed. Fix it before finishing.\n%s\n' "$label" "$(tail -n 40 <<<"$out")" >&2
+    printf '終了をブロックしました: %s が失敗しています。直してから終えてください。\n%s\n' "$label" "$(tail -n 40 <<<"$out")" >&2
     exit 2
   fi
 }
 run "pnpm typecheck" pnpm -s typecheck
-run "pnpm test (unit)" pnpm -s test
-run "lessons check" node scripts/check-lessons.mjs
+run "規約チェック (pnpm lint:conventions)" node scripts/check-conventions.mjs
+run "単体テスト (pnpm test)" pnpm -s test
+run "記憶ファイルチェック" node scripts/check-lessons.mjs
 exit 0

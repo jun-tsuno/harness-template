@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Card, Column, MoveDirection } from "./types";
 
+/** 初期作成する列のタイトル（左から順） */
 export const DEFAULT_COLUMNS = ["To Do", "In Progress", "Done"] as const;
 
 type ColumnRow = { id: number; title: string; position: number };
@@ -13,6 +14,10 @@ type CardRow = {
   created_at: string;
 };
 
+/**
+ * テーブルとインデックスを作成する。何度実行しても安全。
+ * @param db SQLite 接続
+ */
 export function migrate(db: DatabaseSync): void {
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -33,6 +38,10 @@ export function migrate(db: DatabaseSync): void {
   `);
 }
 
+/**
+ * 列が1つもなければ既定の列を作成する。
+ * @param db SQLite 接続
+ */
 export function seedDefaultColumns(db: DatabaseSync): void {
   const row = db.prepare("SELECT COUNT(*) AS count FROM columns").get() as { count: number };
   if (row.count > 0) return;
@@ -42,6 +51,11 @@ export function seedDefaultColumns(db: DatabaseSync): void {
   });
 }
 
+/**
+ * DB の行をドメインの `Card` に変換する。
+ * @param row cards テーブルの行
+ * @returns カード
+ */
 function toCard(row: CardRow): Card {
   return {
     id: row.id,
@@ -53,6 +67,11 @@ function toCard(row: CardRow): Card {
   };
 }
 
+/**
+ * ボード全体（列とカード）を取得する。
+ * @param db SQLite 接続
+ * @returns 位置順に並んだ列。各列のカードも位置順
+ */
 export function getBoard(db: DatabaseSync): Column[] {
   const columns = db
     .prepare("SELECT id, title, position FROM columns ORDER BY position, id")
@@ -69,6 +88,12 @@ export function getBoard(db: DatabaseSync): Column[] {
   }));
 }
 
+/**
+ * 列の末尾に追加するときの position を返す。
+ * @param db SQLite 接続
+ * @param columnId 列 ID
+ * @returns 次の position
+ */
 function nextPosition(db: DatabaseSync, columnId: number): number {
   const row = db
     .prepare("SELECT COALESCE(MAX(position), -1) + 1 AS next FROM cards WHERE column_id = ?")
@@ -76,10 +101,22 @@ function nextPosition(db: DatabaseSync, columnId: number): number {
   return row.next;
 }
 
+/**
+ * 列が存在するかを返す。
+ * @param db SQLite 接続
+ * @param columnId 列 ID
+ * @returns 存在すれば `true`
+ */
 function columnExists(db: DatabaseSync, columnId: number): boolean {
   return db.prepare("SELECT 1 FROM columns WHERE id = ?").get(columnId) !== undefined;
 }
 
+/**
+ * カードを1件取得する。
+ * @param db SQLite 接続
+ * @param id カード ID
+ * @returns カード。なければ `null`
+ */
 export function getCard(db: DatabaseSync, id: number): Card | null {
   const row = db
     .prepare(
@@ -89,6 +126,13 @@ export function getCard(db: DatabaseSync, id: number): Card | null {
   return row ? toCard(row) : null;
 }
 
+/**
+ * 列の末尾にカードを作成する。
+ * @param db SQLite 接続
+ * @param input 列 ID・タイトル・説明
+ * @returns 作成したカード
+ * @throws 列が存在しない場合
+ */
 export function createCard(
   db: DatabaseSync,
   input: { columnId: number; title: string; description: string },
@@ -104,6 +148,13 @@ export function createCard(
   return card;
 }
 
+/**
+ * カードのタイトルと説明を更新する。
+ * @param db SQLite 接続
+ * @param id カード ID
+ * @param input 新しいタイトルと説明
+ * @returns 更新後のカード。なければ `null`
+ */
 export function updateCard(
   db: DatabaseSync,
   id: number,
@@ -117,15 +168,23 @@ export function updateCard(
   return getCard(db, id);
 }
 
+/**
+ * カードを削除する。
+ * @param db SQLite 接続
+ * @param id カード ID
+ * @returns 削除したら `true`
+ */
 export function deleteCard(db: DatabaseSync, id: number): boolean {
   const result = db.prepare("DELETE FROM cards WHERE id = ?").run(id);
   return Number(result.changes) > 0;
 }
 
 /**
- * Moves a card to the adjacent column (left/right) and appends it to the end.
- * Returns the updated card, or null if the card does not exist.
- * A move past the first/last column is a no-op that returns the card unchanged.
+ * カードを隣の列へ移動し、移動先の末尾に置く。端の列を越える移動は何もしない。
+ * @param db SQLite 接続
+ * @param id カード ID
+ * @param direction 移動方向
+ * @returns 移動後のカード。なければ `null`
  */
 export function moveCard(db: DatabaseSync, id: number, direction: MoveDirection): Card | null {
   const card = getCard(db, id);
