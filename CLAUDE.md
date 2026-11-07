@@ -56,7 +56,7 @@ scripts/              ハーネス用の検査スクリプト
 2. **ベースライン**: 変更前に `bash harness/init.sh` と `pnpm test:e2e` が green であることを確認する。
 3. **テストを先に書く**: 受け入れ条件ごとに E2E テストを書き、それから実装する。
 4. **検証**: `pnpm verify` と `pnpm test:e2e` が green になったら、`evaluator` サブエージェントの PASS を得る。
-5. **仕上げ**: コミット（`feat/<説明> (#N)` 形式、プレフィックスは `feat/chore/fix/refactor` のみ）し、新しい教訓を `/learn` で記録し、`git status` をクリーンにする。
+5. **仕上げ**: `/commit` でコミットし、新しい教訓を `/learn` で記録し、`git status` をクリーンにする。
 
 `/verify` はすべてのチェックを実行して報告する。
 
