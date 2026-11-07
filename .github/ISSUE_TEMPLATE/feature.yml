@@ -1,0 +1,30 @@
+name: 機能追加
+description: 新しい機能や改善を提案する
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 概要
+      description: 何を実装したいか、1〜2文で説明してください
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受け入れ条件
+      description: ユーザーが観察できる完了の定義を列挙してください（「〇〇をクリックすると〇〇が見える」形式）
+      placeholder: |
+        - カードの「削除」ボタンをクリックすると確認ダイアログが表示される
+        - 確認後にカードが一覧から消える
+    validations:
+      required: true
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景・理由
+      description: なぜこの機能が必要か（任意）
+    validations:
+      required: false

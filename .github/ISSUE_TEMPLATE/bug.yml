@@ -1,0 +1,43 @@
+name: バグ報告
+description: 再現手順と期待動作を報告する
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: バグの概要
+      description: 何が起きているか、1〜2文で説明してください
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. 「To Do」列のカードをクリックする
+        2. タイトルを空にして「保存」を押す
+        3. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 補足（スクリーンショット・ログ等）
+    validations:
+      required: false
