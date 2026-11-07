@@ -16,49 +16,47 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 
 | コマンド | 内容 |
 |---|---|
-| `bash harness/init.sh` | 必要なら依存をインストールし、:3000 で dev サーバを起動してスモークテスト |
-| `pnpm verify` | typecheck + biome lint + 規約チェック + Vitest + ハーネスチェック（速いので頻繁に実行） |
-| `pnpm lint:conventions` | コンポーネントの配置・View/ロジック分離・JSDoc・type・Tailwind・ディレクトリ構成の検査 |
+| `bash harness/init.sh` | 依存インストール＋:3000 で dev サーバ起動＋スモークテスト |
+| `pnpm verify` | typecheck + lint + 規約チェック + Vitest + ハーネスチェック |
 | `pnpm test:e2e` | Playwright E2E（:3100、毎回まっさらな `data/e2e.db`） |
-| `pnpm harness:test-hooks` | フックのセルフテスト |
 | `pnpm format` | biome の format と安全な修正（Markdown は対象外） |
+| `pnpm harness:test-hooks` | フックのセルフテスト |
 
 ## ディレクトリ構成
 
 ```
-src/app/              ルーティング。page.tsx（サーバーコンポーネントでデータ取得）、actions.ts（Server Actions）、layout.tsx、globals.css
-src/components/<Name>/<Name>.tsx          View（PascalCase、1ディレクトリ1コンポーネント）
-src/components/<Name>/use<Name>.ts       ロジック（state・副作用・アクション状態）
-src/components/<Name>/__test__/<n>.test.ts  コンポーネント単体テスト（任意）
-src/lib/              サーバー側・純粋ロジック（types、boardRepository、db、validation）
+src/app/              ルーティング（page.tsx・actions.ts・layout.tsx・globals.css）
+src/components/<Name>/  View・フック・__test__/（詳細は rules/components.md）
+src/lib/              サーバー側・純粋ロジック（詳細は rules/structure.md）
 tests/unit/           Vitest（lib の単体テスト）
 e2e/                  Playwright と helpers.ts
-harness/              lessons.md（記憶）、init.sh
-.claude/              settings、hooks、rules、skills、agents
+harness/              lessons.md（記憶）・init.sh
+.claude/              settings・hooks・rules・skills・agents
 scripts/              ハーネス用の検査スクリプト
 ```
 
-詳細なルールは `.claude/rules/` にあり、該当ファイルを扱うときに読み込まれる（structure / components / coding-style / testing / harness-files）。
+## コーディング規約
 
-## コーディング規約（要点）
+詳細は `.claude/rules/` の各ファイルを参照（該当パスを編集するとき自動読み込みされる）。
 
-- コンポーネントは `<Name>/<Name>.tsx`、フックは `<Name>/use<Name>.ts`。View とロジックを分け、React のフックは View で直接呼ばない。
-- データ取得は `src/app/` のサーバーコンポーネントで行い、props で渡す。更新は Server Actions。
-- 関数には JSDoc を付ける（何をするかを1文、タグは不要）。型は `type`。`interface` は `type` で表現できない場合だけ使い、`// interface: <理由>` を付ける。
-- ファイル名は lowerCamelCase（例: `boardRepository.ts`）。コンポーネントのみ PascalCase。
-- CSS は Tailwind。インラインの CSS と、CSS ファイルの追加は禁止。
+| ファイル | 対象 |
+|---|---|
+| `rules/structure.md` | ディレクトリ構成・ファイル配置 |
+| `rules/components.md` | コンポーネント・フック・データ取得 |
+| `rules/coding-style.md` | TypeScript・JSDoc・ファイル命名 |
+| `rules/testing.md` | E2E・単体テストの書き方 |
+| `rules/harness-files.md` | lessons.md・フック・スクリプトの編集ルール |
 
-## ワークフロー
+## スキル
 
-タスクは GitHub Issue かユーザーのプロンプトで渡される（リポジトリ内のファイルでは管理しない）。`/implement <#issue | 依頼>` で次の流れを実行する。
-
-1. **理解**: Issue や依頼を読み、ユーザーが観察できる受け入れ条件を書く。大きいタスクや曖昧なタスクは `planner` サブエージェントを使う。肝心な点が不明なら確認する。
-2. **ベースライン**: 変更前に `bash harness/init.sh` と `pnpm test:e2e` が green であることを確認する。
-3. **テストを先に書く**: 受け入れ条件ごとに E2E テストを書き、それから実装する。
-4. **検証**: `pnpm verify` と `pnpm test:e2e` が green になったら、`evaluator` サブエージェントの PASS を得る。
-5. **仕上げ**: `/commit` でコミットし、新しい教訓を `/learn` で記録し、`git status` をクリーンにする。
-
-`/verify` はすべてのチェックを実行して報告する。
+| スキル | 用途 |
+|---|---|
+| `/implement <#issue\|依頼>` | Issue を受け取り、テスト先行で実装・検証・コミットまで行う |
+| `/commit <メッセージ>` | 形式検証（`<prefix>/<説明>`）とシークレット確認付きでコミット |
+| `/verify` | typecheck・lint・規約・Vitest・E2E・フックのセルフテストを一括実行 |
+| `/learn <ルール>` | 恒久的な教訓を `harness/lessons.md` に記録する |
+| `/create-issue <依頼>` | feature/bug を判断して GitHub Issue を作成する |
+| `/create-pr` | コミット履歴からテンプレートを埋めて GitHub PR を作成する |
 
 ## 絶対のルール
 
@@ -67,4 +65,4 @@ scripts/              ハーネス用の検査スクリプト
 - `alert`・`confirm`・`prompt` は使わず、画面内の UI で確認する。
 - `harness/lessons.md` は `/learn` 経由でのみ編集し、ユーザーの承認なしに教訓を消さない。
 - **環境変数・シークレット・個人情報をコードに直書きしない**。必ず `.env` ファイルに移し、`process.env.XXX` で参照する。`.env*` は `.gitignore` 済み。lefthook の pre-commit フックがシークレットパターンを検出してブロックする。
-- **デプロイ・リリース・インフラ変更操作を実行しない**。`deploy` サブコマンド・`sudo`・`kubectl apply/delete`・`terraform apply/destroy`・`pulumi up/destroy`・`ansible-playbook`・`docker push`・`npm/pnpm/yarn publish`・`gh release create` はすべて禁止。これらはユーザーが手動で行う。`settings.json` の deny と `guard-bash.sh` でハードブロックされている。
+- **デプロイ・リリース・インフラ変更操作を実行しない**。`deploy` サブコマンド・`sudo`・`kubectl apply/delete`・`terraform apply/destroy`・`pulumi up/destroy`・`ansible-playbook`・`docker push`・`npm/pnpm/yarn publish`・`gh release create` はすべて禁止。`settings.json` の deny と `guard-bash.sh` でハードブロックされている。
