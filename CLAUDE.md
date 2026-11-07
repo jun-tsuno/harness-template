@@ -67,3 +67,4 @@ scripts/              ハーネス用の検査スクリプト
 - `alert`・`confirm`・`prompt` は使わず、画面内の UI で確認する。
 - `harness/lessons.md` は `/learn` 経由でのみ編集し、ユーザーの承認なしに教訓を消さない。
 - **環境変数・シークレット・個人情報をコードに直書きしない**。必ず `.env` ファイルに移し、`process.env.XXX` で参照する。`.env*` は `.gitignore` 済み。lefthook の pre-commit フックがシークレットパターンを検出してブロックする。
+- **デプロイ・リリース・インフラ変更操作を実行しない**。`deploy` サブコマンド・`sudo`・`kubectl apply/delete`・`terraform apply/destroy`・`pulumi up/destroy`・`ansible-playbook`・`docker push`・`npm/pnpm/yarn publish`・`gh release create` はすべて禁止。これらはユーザーが手動で行う。`settings.json` の deny と `guard-bash.sh` でハードブロックされている。

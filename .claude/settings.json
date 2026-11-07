@@ -25,7 +25,26 @@
       "mcp__playwright__*"
     ],
     "ask": ["Bash(pnpm add *)", "Bash(pnpm remove *)", "Bash(git push *)"],
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(git push --force *)", "Bash(git push -f *)"]
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(sudo *)",
+      "Bash(docker push *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(kubectl rollout *)",
+      "Bash(terraform apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(pulumi up*)",
+      "Bash(pulumi destroy*)",
+      "Bash(ansible-playbook *)",
+      "Bash(npm publish*)",
+      "Bash(pnpm publish*)",
+      "Bash(yarn publish*)",
+      "Bash(gh release create *)"
+    ]
   },
   "enabledMcpjsonServers": ["playwright"],
   "env": {

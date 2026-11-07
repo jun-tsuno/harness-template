@@ -30,6 +30,11 @@ if grep -Eq "$writes_lessons" <<<"$cmd"; then
   block "harness/lessons.md は Edit ツール（/learn）でのみ編集してください。教訓をまとめて消すことは禁止です。"
 fi
 
+# デプロイ操作（プラットフォーム非依存）
+# settings.json の deny で捕捉できない「任意ツール + deploy サブコマンド」をブロックする。
+grep -Eq '(^|[;&|[:space:]])[^[:space:]]+[[:space:]]+deploy([[:space:]]|$)' <<<"$cmd" \
+  && block "デプロイ操作は手動で行ってください（deploy サブコマンドを検出しました）。"
+
 # テストを飛ばして green にする
 grep -Eq '(test|it|describe)\.(skip|only)|--passWithNoTests' <<<"$cmd" \
   && block "テストの skip / only は禁止です。コードかテストを直してください。"
