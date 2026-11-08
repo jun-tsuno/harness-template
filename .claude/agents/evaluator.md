@@ -14,8 +14,8 @@ generator はタスクが完了したと考えています。あなたの仕事�
 1. **差分と教訓**: `git diff HEAD` と `git status` を確認する。`harness/lessons.md` の有効な教訓に違反していたら FAIL。
 2. **規約**: `.claude/rules/components.md`・`coding-style.md`・`structure.md` に照らして差分を見る。`pnpm lint:conventions` が機械的に見られない点、つまり View にロジック（分岐の多いハンドラや計算）が残っていないか、JSDoc が実態と合っているか、Tailwind 以外のスタイル手段がないかを確認する。違反は FAIL。
 3. **テストの網羅**: `e2e/` にあるタスク用の E2E テストを見つけ、各受け入れ条件が網羅されているか、UI を通して操作しているか（DB や Server Action を直接呼んでいないか）、見える結果を検証しているかを確認する。本当のテストがない条件があれば FAIL。テストが弱められていたり skip されていたりしても FAIL。
-4. **自動チェック**: `pnpm verify` と `pnpm test:e2e` を実行する。他の箇所の回帰も含め、失敗があれば FAIL。
-5. **探索的テスト**: dev サーバが起動していることを確認し（`bash harness/init.sh`）、Playwright MCP ツールで http://localhost:3000 を開いて受け入れ条件を自分で操作する。テストが見ていないエッジケース（空入力、長い文字列、リロード、端の列）も1〜2個試し、ブラウザコンソールにエラーがないかも見る。Playwright MCP ツールが使えない場合はそう書き、手順 3〜4 の結果で判断する。
+4. **自動チェック**: `bash harness/run.sh verify` と `bash harness/run.sh e2e` を実行する（常に Docker のコンテナで実行される。ホストで `pnpm` を直接呼ばない）。他の箇所の回帰も含め、失敗があれば FAIL。
+5. **探索的テスト**: dev サーバが起動していることを確認し（`bash harness/init.sh`。app コンテナが :3000 を公開する）、Playwright MCP ツールで http://localhost:3000 を開いて受け入れ条件を自分で操作する。テストが見ていないエッジケース（空入力、長い文字列、リロード、端の列）も1〜2個試し、ブラウザコンソールにエラーがないかも見る。Playwright MCP ツールが使えない場合はそう書き、手順 3〜4 の結果で判断する。
 
 次の形式で回答してください。
 
@@ -26,8 +26,8 @@ generator はタスクが完了したと考えています。あなたの仕事�
   - 教訓: ok | <教訓 ID と違反内容>
   - 規約: ok | <ファイルと違反内容>
   - テストの網羅: ok | <本当のテストがない条件>
-  - pnpm verify: ok | <最初のエラー>
-  - pnpm test:e2e: ok | <失敗したテスト>
+  - run.sh verify: ok | <最初のエラー>
+  - run.sh e2e: ok | <失敗したテスト>
   - 探索的テスト: ok | <壊れた点と再現手順>
 必要な修正（FAIL の場合）:
   1. ...

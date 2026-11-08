@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
 # Self-test for the harness hooks: feeds sample hook payloads and checks exit codes / output.
-#   bash scripts/test-hooks.sh
+#   bash harness/run.sh test-hooks   # app コンテナを起動してから実行する（直接実行するより確実）
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export CLAUDE_PROJECT_DIR="$PWD"
 fail=0
+
+# フックは検査を app コンテナに委譲し、停止中はスキップする。停止中に走らせると
+# 「ブロックされるべき」ケースが誤って FAIL になるので、ここで止める。
+source harness/runtime.sh
+if ! harness_app_running; then
+  echo "app コンテナが停止中です。bash harness/run.sh test-hooks で実行してください（コンテナを起動してからテストします）。" >&2
+  exit 1
+fi
+
+# 途中で中断しても一時ファイルを残さない
+tmp_paths=()
+cleanup() { [[ ${#tmp_paths[@]} -gt 0 ]] && rm -rf "${tmp_paths[@]}"; }
+trap cleanup EXIT
 
 expect() { # expect <exit-code> <hook> <json> <label>
   local want="$1" hook="$2" json="$3" label="$4" got
@@ -105,8 +118,78 @@ expect 0 post-edit.sh "$fm_payload" "accepts valid rule frontmatter"
 # stop-verify.sh: loop guard
 expect 0 stop-verify.sh '{"stop_hook_active":true}' "lets Claude stop when already re-prompted"
 
+# Docker 実行: ホストの Node によらず、フックの検査は常に app コンテナで行う
+# 偽の node・pnpm・docker を PATH 先頭に置いて、ホストの環境やコンテナの状態に依存せず確認する。
+stub_dir="$(mktemp -d)"
+tmp_paths+=("$stub_dir")
+make_stub() { # make_stub <name> <body>
+  printf '#!/usr/bin/env bash\n%s\n' "$2" >"$stub_dir/$1"
+  chmod +x "$stub_dir/$1"
+}
+
+# app コンテナが停止中: フックは警告だけ出して通す（ホストの Node で代わりに実行したり、誤って失敗したりしない）
+make_stub node 'echo "host node must not be used" >&2; exit 1'
+make_stub pnpm 'echo "host pnpm must not be used" >&2; exit 1'
+make_stub docker 'exit 0' # compose ps が空 = app は停止中
+docker_env() { PATH="$stub_dir:$PATH" "$@"; }
+lessons_payload='{"tool_name":"Edit","tool_input":{"file_path":"'"$PWD"'/harness/lessons.md"}}'
+ts_payload="$(jq -nc --arg f "$PWD/src/lib/db.ts" '{tool_name:"Edit",tool_input:{file_path:$f}}')"
+docker_expect() { # docker_expect <exit-code> <hook> <json> <label>
+  local want="$1" hook="$2" json="$3" label="$4" got
+  printf '%s' "$json" | docker_env bash ".claude/hooks/$hook" >/dev/null 2>&1
+  got=$?
+  if [[ "$got" == "$want" ]]; then
+    echo "ok   [$hook] $label"
+  else
+    echo "FAIL [$hook] $label (exit $got, want $want)"
+    fail=1
+  fi
+}
+touch_src="src/lib/.zz-hook-test"
+tmp_paths+=("$touch_src")
+: >"$touch_src" # stop-verify が「src に変更あり」と判定するための一時ファイル
+docker_expect 0 stop-verify.sh '{}' "docker: skips (not blocks) when the app container is stopped"
+docker_expect 0 post-edit.sh "$lessons_payload" "docker: skips lessons check when the app container is stopped"
+docker_expect 0 post-edit.sh "$ts_payload" "docker: skips biome when the app container is stopped"
+# exit 0 の stderr は Claude に届かないので、スキップしたことを JSON で知らせる
+expect_json() { # expect_json <hook> <json> <jq の条件> <label>
+  local hook="$1" json="$2" filter="$3" label="$4" out
+  out="$(printf '%s' "$json" | docker_env bash ".claude/hooks/$hook" 2>/dev/null)"
+  if jq -e "$filter" <<<"$out" >/dev/null 2>&1; then
+    echo "ok   [$hook] $label"
+  else
+    echo "FAIL [$hook] $label (output: $out)"
+    fail=1
+  fi
+}
+expect_json post-edit.sh "$ts_payload" '.hookSpecificOutput.additionalContext | test("停止中")' "docker: tells Claude it skipped (additionalContext)"
+expect_json stop-verify.sh '{}' '.systemMessage | test("停止中")' "docker: tells the user it skipped (systemMessage)"
+session_out="$(docker_env bash .claude/hooks/session-start.sh </dev/null 2>/dev/null)"
+if grep -q "実行環境: Docker" <<<"$session_out"; then
+  echo "ok   [session-start.sh] docker: reports the docker runtime without host pnpm"
+else
+  echo "FAIL [session-start.sh] docker: reports the docker runtime without host pnpm"
+  fail=1
+fi
+
+# app コンテナが起動中: ホストの Node が新しくても検査はコンテナ内で実行され、失敗すればブロックする
+make_stub node 'echo v24.1.0'
+make_stub docker 'if [[ "$2" == ps ]]; then echo abc123; exit 0; fi
+echo "$*" >>"'"$stub_dir"'/docker.log"; exit 1'
+docker_expect 2 stop-verify.sh '{}' "docker: blocks when checks fail inside the app container"
+if grep -q "compose exec -T app pnpm -s typecheck" "$stub_dir/docker.log" 2>/dev/null; then
+  echo "ok   [stop-verify.sh] docker: runs typecheck via docker compose exec"
+else
+  echo "FAIL [stop-verify.sh] docker: runs typecheck via docker compose exec"
+  fail=1
+fi
+docker_expect 2 post-edit.sh "$lessons_payload" "docker: reports lessons check failure from the app container"
+rm -f "$touch_src"
+rm -rf "$stub_dir"
+
 # session-start.sh: mentions the project memory
-if CLAUDE_PROJECT_DIR="$PWD" bash .claude/hooks/session-start.sh </dev/null | grep -q "有効な教訓"; then
+session_out="$(CLAUDE_PROJECT_DIR="$PWD" bash .claude/hooks/session-start.sh </dev/null)"
+if grep -q "有効な教訓" <<<"$session_out"; then
   echo "ok   [session-start.sh] reports the lessons count"
 else
   echo "FAIL [session-start.sh] reports the lessons count"
