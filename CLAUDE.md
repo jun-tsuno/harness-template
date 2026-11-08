@@ -51,6 +51,7 @@ scripts/              ハーネス用の検査スクリプト
 
 | スキル | 用途 |
 |---|---|
+| `/autopilot <Issue URL>` | Issue URL からブランチ作成・実装・検証・コミット・PR 作成まで一気通貫で行う |
 | `/implement <#issue\|依頼>` | Issue を受け取り、テスト先行で実装・検証・コミットまで行う |
 | `/commit <メッセージ>` | 形式検証（`<prefix>/<説明>`）とシークレット確認付きでコミット |
 | `/verify` | typecheck・lint・規約・Vitest・E2E・フックのセルフテストを一括実行 |
