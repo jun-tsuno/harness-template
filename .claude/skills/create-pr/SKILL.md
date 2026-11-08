@@ -34,8 +34,8 @@ allowed-tools: Bash(git log *) Bash(git diff *) Bash(git status) Bash(git branch
      - [ ] <Issue の受け入れ条件を転記してチェックリスト化>
 
      ## チェックリスト
-     - [ ] `pnpm verify` が通っている
-     - [ ] `pnpm test:e2e` が通っている
+     - [ ] `bash harness/run.sh verify` が通っている
+     - [ ] `bash harness/run.sh e2e` が通っている
      - [ ] `evaluator` サブエージェントの PASS を確認した
      - [ ] テストを skip / only / 削除していない
      - [ ] シークレット・個人情報をコードに直書きしていない

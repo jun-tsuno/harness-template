@@ -98,7 +98,7 @@
 
 - **編集の直後**: `post-edit.sh` が `src/` の編集ごとに実行し、違反を Claude に返す。
 - **ターンの終わり**: `stop-verify.sh` が実行し、違反があれば終わらせない。
-- **`pnpm verify`**: evaluator も実行する。
+- **`bash harness/run.sh verify`**（app コンテナで `pnpm verify`）: evaluator も実行する。
 
 機械的に判定できない部分（View に分岐の多いロジックが残っていないか、JSDoc が実態と合っているか）は、evaluator がレビューする。
 
@@ -113,19 +113,21 @@
 
 | フック | イベント | 役割 | ブロック方法 |
 |---|---|---|---|
-| `session-start.sh` | SessionStart | git の状態と、有効な教訓の件数を注入する。`node_modules` がなければ install | stdout をコンテキストに追加 |
+| `session-start.sh` | SessionStart | git の状態、実行環境（Docker）と app コンテナの起動状態、有効な教訓の件数を注入する | stdout をコンテキストに追加 |
 | `lesson-capture.sh` | UserPromptSubmit | 指摘や恒久ルールらしい発言を検出し、`/learn` を促す | stdout をコンテキストに追加 |
 | `guard-bash.sh` | PreToolUse(Bash) | `rm -rf /`、force push、`reset --hard`、`--no-verify`、テストの skip、lessons.md の上書き・削除を止める | exit 2 で実行前にブロック |
 | `post-edit.sh` | PostToolUse(Edit/Write) | lessons.md の形式、`.claude/**/*.md` の frontmatter を検証し、コードには biome と規約チェックを実行する | exit 2 で修正を促す |
 | `stop-verify.sh` | Stop | src/tests/e2e/lessons に変更があれば、typecheck・規約・unit・lessons チェックが通るまで終わらせない | exit 2 で作業に戻す |
 
-`settings.json` の permissions は、検証系のコマンドを allow、依存の追加と push を ask、秘密情報の読み取りと force push を deny にしている。
+フックは Claude Code がホストで実行するが、Node を使う検査（lessons・frontmatter・biome・規約・typecheck・unit）は `harness/runtime.sh` を通して常に app コンテナ（`docker compose exec -T app`）で実行する（教訓 L015）。app コンテナが停止中なら検査をスキップし、ブロックはしない。代わりに JSON 出力（PostToolUse は `additionalContext`、Stop は `systemMessage`）でスキップしたことを知らせる。
+
+`settings.json` の permissions は、検証系のコマンドと `docker compose` の起動・実行系を allow、依存の追加と push を ask、秘密情報の読み取りと force push を deny にしている。
 
 ### 分業（Planner / Generator / Evaluator）
 
 - **planner**: Issue やプロンプトを、受け入れ条件と E2E テスト計画に落とし込む。読み取り専用。
 - **generator**: メインセッション。`/implement` の手順で進める。
-- **evaluator**: 疑ってかかる QA 役。差分、教訓への違反、テストの網羅、`pnpm verify`、`pnpm test:e2e` を確認し、Playwright MCP で探索的にテストして PASS/FAIL を返す。
+- **evaluator**: 疑ってかかる QA 役。差分、教訓への違反、テストの網羅、`bash harness/run.sh verify`、`bash harness/run.sh e2e` を確認し、Playwright MCP で探索的にテストして PASS/FAIL を返す。
 
 ### スキル
 
@@ -139,8 +141,9 @@
 
 | コマンド | 内容 |
 |---|---|
-| `pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter が壊れていないかを確認する |
-| `pnpm harness:test-hooks` | 各フックが期待どおり許可・ブロック・通知するかを確認する |
+| `bash harness/run.sh exec pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter が壊れていないかを確認する |
+| `bash harness/run.sh test-hooks` | 各フックが期待どおり許可・ブロック・通知するかを確認する（app コンテナを起動してから実行する） |
+| `bash harness/run.sh <verify\|e2e\|test-hooks\|exec>` | 上記や `pnpm verify`・`pnpm test:e2e` を Docker のコンテナで実行する（ホストの OS・Node によらず常にコンテナ） |
 
 ## 実際に学んだ教訓の例
 
@@ -166,6 +169,8 @@ L007 は、教訓の記録からフックやチェックでの強制へ格上げ
 決定的に確かめられる部分は、次のコマンドで確認できます。
 
 ```bash
-pnpm harness:test-hooks
-pnpm verify && pnpm test:e2e
+bash harness/run.sh test-hooks
+bash harness/run.sh verify && bash harness/run.sh e2e
 ```
+
+ホストの OS や Node のバージョンによらず、常に Docker のコンテナで実行されます。

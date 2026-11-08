@@ -11,24 +11,20 @@ Claude Code のハーネス（指示・フック・権限・サブエージェ�
 
 ## セットアップ
 
-Node.js 22.13 以上と pnpm 10 が必要です。
+開発環境は常に Docker（Compose v2）で動かします。ホストの Node.js のバージョンは問いません（依存はコンテナ内にインストールされます）。
 
 ```bash
-pnpm install
-```
-
-```bash
-bash harness/init.sh   # 依存確認 → dev サーバ起動 (http://localhost:3000) → スモークテスト
+bash harness/init.sh   # app コンテナ起動 → dev サーバ (http://localhost:3000) → スモークテスト
 ```
 
 ### Docker で動かす
 
-ホストに Node.js や pnpm がなくても、Docker（Compose v2）だけで開発環境を立ち上げられます。コンテナの Node は 22 系、pnpm は `packageManager` の版です。
+ホストに Node.js や pnpm がなくても、Docker（Compose v2）だけで開発環境を立ち上げられます。コンテナの Node は 22 系、pnpm は `packageManager` の版です。通常は下の「開発コマンド」の `harness/init.sh`・`harness/run.sh` を使います。中で実行しているのは次の compose コマンドです。
 
 ```bash
-docker compose up --build          # dev サーバを起動 → http://localhost:3000
-docker compose exec app pnpm verify  # 起動中のコンテナで検証を実行
-docker compose run --rm e2e        # Playwright コンテナで E2E を実行（app と同時に動かせる）
+docker compose up -d app           # dev サーバを起動 → http://localhost:3000（bash harness/init.sh）
+docker compose exec -T app pnpm verify  # 起動中のコンテナで検証（bash harness/run.sh verify）
+docker compose run --rm e2e        # Playwright コンテナで E2E（bash harness/run.sh e2e。app と同時に動かせる）
 docker compose down                # 停止
 ```
 
@@ -37,6 +33,23 @@ docker compose down                # 停止
 - `node_modules`・`.next`・pnpm のストアはコンテナ側のボリュームに置き、ホストと共有しません。依存がおかしくなったら `docker compose --profile e2e down -v` でボリュームごと消して作り直します（`--profile e2e` を付けないと E2E 用のボリュームは消えません）。
 - 環境変数は `.env` があれば読み込みます（無くても起動します）。
 - ブラウザでは `http://localhost:3000` を開きます（`127.0.0.1` だとハイドレーションされません。教訓 L001）。
+
+#### ハーネス（スキル・evaluator・フック）も常に Docker で動かす
+
+このプロジェクトはホストの OS や Node のバージョンによらず、常にコンテナで実行します。スキル・evaluator は次の入口を使い、ホストで `pnpm` を直接呼びません。
+
+```bash
+bash harness/init.sh              # app コンテナを起動してスモークテスト（--stop で停止）
+bash harness/run.sh verify        # app コンテナで pnpm verify
+bash harness/run.sh e2e           # e2e コンテナで pnpm test:e2e（引数も渡せる）
+bash harness/run.sh test-hooks    # フックのセルフテスト
+bash harness/run.sh exec <cmd>    # 任意のコマンドを app コンテナで実行
+```
+
+- フックは Claude Code が常にホストで実行します。Node を使う検査（Biome・規約・単体テスト・lessons の形式）は `docker compose exec` で app コンテナに委譲します。
+- app コンテナが停止中なら、フックは検査を警告付きでスキップし、編集や終了をブロックしません。`bash harness/init.sh` で起動してください。
+- app コンテナ（Node 22）と e2e コンテナ（Playwright イメージの Node）のバージョンはそろえていません。E2E は e2e コンテナの中で dev サーバ起動からテストまで完結するためです。
+- ホストには `bash`・`jq`・`curl`・Docker が必要です。Playwright MCP（evaluator の探索的テスト）は `pnpm dlx` で動くので、ホストに Node（バージョンは問わない）が必要です。
 
 ## 使い方（Claude Code）
 
@@ -49,14 +62,16 @@ docker compose down                # 停止
 
 ## 開発コマンド
 
+すべて Docker のコンテナで実行します（ホストの OS・Node のバージョンによらない）。ホストで `pnpm` を直接呼びません。
+
 | コマンド | 内容 |
 |---|---|
-| `pnpm dev` | 開発サーバ |
-| `pnpm verify` | typecheck + lint (Biome) + 規約チェック + unit (Vitest) + ハーネスチェック |
-| `pnpm lint:conventions` | コンポーネントの配置・View/ロジック分離・JSDoc・type・Tailwind・ディレクトリ構成 |
-| `pnpm test:e2e` | Playwright E2E（`data/e2e.db` を毎回作り直す） |
-| `pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter を検証 |
-| `pnpm harness:test-hooks` | フックスクリプトのセルフテスト |
+| `bash harness/init.sh` | app コンテナで開発サーバを起動（`--stop` で停止） |
+| `bash harness/run.sh verify` | `pnpm verify`: typecheck + lint (Biome) + 規約チェック + unit (Vitest) + ハーネスチェック |
+| `bash harness/run.sh exec pnpm lint:conventions` | コンポーネントの配置・View/ロジック分離・JSDoc・type・Tailwind・ディレクトリ構成 |
+| `bash harness/run.sh e2e` | `pnpm test:e2e`: Playwright E2E（`data/e2e.db` を毎回作り直す） |
+| `bash harness/run.sh exec pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter を検証 |
+| `bash harness/run.sh test-hooks` | フックスクリプトのセルフテスト |
 
 ## アプリ
 

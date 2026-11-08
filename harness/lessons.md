@@ -103,3 +103,15 @@
 - why: node_modules を別ボリュームにすると、pnpm はストアを既定でバインドマウント先の `/app/.pnpm-store`（ホストのリポジトリ直下）に作る。Biome がそれを lint して `pnpm verify` が失敗した。profile 付きサービス（e2e）のボリュームは `docker compose --profile e2e down -v` でないと消えず、ストアの場所を変えた後に古いボリュームが残ると pnpm が ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY で止まる。
 - source: issue #6 (2026-11-08)
 - status: active
+
+## L015: アプリ・検証・E2E はホストの OS や Node のバージョンによらず常に Docker で実行する（`bash harness/init.sh`・`bash harness/run.sh verify|e2e|test-hooks|exec`）
+- type: requirement
+- why: 実行環境をコンテナにそろえるため。ホストで `pnpm verify`・`pnpm test:e2e`・`pnpm dev` を直接呼ばない。ホストの Node のバージョンで host / docker を自動判定する方式は採らない。
+- source: user correction (2026-11-08)
+- status: active
+
+## L016: フックで「ブロックはしないが知らせたい」ときは stderr ではなく stdout に JSON（PostToolUse は `hookSpecificOutput.additionalContext`、Stop は `systemMessage`）を出す
+- type: gotcha
+- why: Claude Code は exit 0 のフックの stderr を Claude にもユーザーにも見せないので、コンテナ停止中に検査をスキップした警告が黙って消えていた（evaluator が指摘）。harness/runtime.sh の harness_hook_can_run が JSON を出す。
+- source: issue #7 (2026-11-08)
+- status: active

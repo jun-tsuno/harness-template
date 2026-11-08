@@ -12,28 +12,20 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 
 @harness/lessons.md
 
-## コマンド（pnpm のみ）
+## コマンド（常に Docker 経由・pnpm のみ）
+
+このプロジェクトは**ホストの OS や Node のバージョンによらず、常に Docker（`compose.yaml`）で実行する**。ホストで `pnpm` を直接呼ばず、次の入口を使う（中身はコンテナ内の pnpm）。
 
 | コマンド | 内容 |
 |---|---|
-| `bash harness/init.sh` | 依存インストール＋:3000 で dev サーバ起動＋スモークテスト |
-| `pnpm verify` | typecheck + lint + 規約チェック + Vitest + ハーネスチェック |
-| `pnpm test:e2e` | Playwright E2E（:3100、毎回まっさらな `data/e2e.db`） |
-| `pnpm format` | biome の format と安全な修正（Markdown は対象外） |
-| `pnpm harness:test-hooks` | フックのセルフテスト |
-
-### Docker（ホストの Node が 22.13 未満のとき）
-
-ホストの Node が `engines`（>=22.13）を満たさないと `node:sqlite` が無く、ホストでの `pnpm dev`・`pnpm test`・`pnpm test:e2e` が失敗する。その場合は上の `init.sh`・`pnpm verify`・`pnpm test:e2e` の代わりにコンテナ経由で実行する（手順の詳細は README の「Docker で動かす」）。
-
-| コマンド | 内容 |
-|---|---|
-| `docker compose up -d --build` | :3000 で dev サーバをコンテナ起動（`init.sh` の代わり） |
-| `docker compose exec app pnpm verify` | 起動中のコンテナで検証 |
-| `docker compose run --rm e2e` | Playwright コンテナで E2E（app と同時に実行できる） |
+| `bash harness/init.sh` | app コンテナを起動し :3000 の dev サーバをスモークテスト（`--stop` で停止） |
+| `bash harness/run.sh verify` | app コンテナで `pnpm verify`（typecheck + lint + 規約チェック + Vitest + ハーネスチェック） |
+| `bash harness/run.sh e2e [args]` | e2e コンテナ（Playwright）で `pnpm test:e2e`（:3100、毎回まっさらな `data/e2e.db`） |
+| `bash harness/run.sh test-hooks` | フックのセルフテスト（フックはホストで動き、検査を app コンテナに委譲する） |
+| `bash harness/run.sh exec <cmd>` | 任意のコマンドを app コンテナで実行（例: `bash harness/run.sh exec pnpm format`） |
 | `docker compose down` | 停止 |
 
-スキル・evaluator・フックはまだホスト前提で、Docker には対応していない。
+フック（`post-edit.sh`・`stop-verify.sh`）は app コンテナが停止中なら、検査を警告付きでスキップする（ブロックしない）。手順の詳細は README の「Docker で動かす」。
 
 ## ディレクトリ構成
 
