@@ -97,3 +97,9 @@
 - why: settings.json の deny は先頭マッチの glob のみで、「任意ツール + deploy サブコマンド」のようなプラットフォーム非依存のパターンを捕捉できない。guard-bash.sh の正規表現でこの隙間を埋める。sudo・kubectl・terraform 等の先頭固定パターンは settings.json に、deploy サブコマンド検出は guard-bash.sh に分けて書く。CLAUDE.md の絶対ルールにも文書化する。
 - source: user correction (2026-11-07)
 - status: active
+
+## L014: Docker でソースを `.:/app` にバインドマウントするときは、pnpm のストアを `npm_config_store_dir=/app/node_modules/.pnpm-store` でボリューム内に置く
+- type: gotcha
+- why: node_modules を別ボリュームにすると、pnpm はストアを既定でバインドマウント先の `/app/.pnpm-store`（ホストのリポジトリ直下）に作る。Biome がそれを lint して `pnpm verify` が失敗した。profile 付きサービス（e2e）のボリュームは `docker compose --profile e2e down -v` でないと消えず、ストアの場所を変えた後に古いボリュームが残ると pnpm が ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY で止まる。
+- source: issue #6 (2026-11-08)
+- status: active
