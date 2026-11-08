@@ -11,3 +11,4 @@ CLAUDE.local.md
 .env*
 harness/.logs/
 .playwright-mcp/
+.pnpm-store/

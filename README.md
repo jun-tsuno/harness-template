@@ -21,6 +21,23 @@ pnpm install
 bash harness/init.sh   # 依存確認 → dev サーバ起動 (http://localhost:3000) → スモークテスト
 ```
 
+### Docker で動かす
+
+ホストに Node.js や pnpm がなくても、Docker（Compose v2）だけで開発環境を立ち上げられます。コンテナの Node は 22 系、pnpm は `packageManager` の版です。
+
+```bash
+docker compose up --build          # dev サーバを起動 → http://localhost:3000
+docker compose exec app pnpm verify  # 起動中のコンテナで検証を実行
+docker compose run --rm e2e        # Playwright コンテナで E2E を実行（app と同時に動かせる）
+docker compose down                # 停止
+```
+
+- ソースはバインドマウントしているので、ホストで編集するとホットリロードで反映されます。
+- DB（`data/kanban.db`）はホスト側の `data/` に保存されるので、コンテナを作り直しても消えません。
+- `node_modules`・`.next`・pnpm のストアはコンテナ側のボリュームに置き、ホストと共有しません。依存がおかしくなったら `docker compose --profile e2e down -v` でボリュームごと消して作り直します（`--profile e2e` を付けないと E2E 用のボリュームは消えません）。
+- 環境変数は `.env` があれば読み込みます（無くても起動します）。
+- ブラウザでは `http://localhost:3000` を開きます（`127.0.0.1` だとハイドレーションされません。教訓 L001）。
+
 ## 使い方（Claude Code）
 
 | コマンド | 内容 |

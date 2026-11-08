@@ -1,0 +1,38 @@
+# 開発環境。`docker compose up` で http://localhost:3000 に dev サーバを起動する。
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      # ソースはホストと共有してホットリロードさせる（data/ の DB もホスト側に残る）
+      - .:/app
+      # node_modules と .next はコンテナ側に置き、macOS 向けのバイナリと混ざらないようにする
+      - node_modules:/app/node_modules
+      - next_cache:/app/.next
+    env_file:
+      - path: .env
+        required: false
+
+  # E2E 用。`docker compose run --rm e2e` で Playwright を実行する（通常の up では起動しない）
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.63.0-noble
+    profiles: ["e2e"]
+    working_dir: /app
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # ストアをホスト側（/app/.pnpm-store）に作らないよう、node_modules ボリューム内に置く
+      npm_config_store_dir: /app/node_modules/.pnpm-store
+    volumes:
+      - .:/app
+      - e2e_node_modules:/app/node_modules
+      - e2e_next_cache:/app/.next
+    command: >-
+      sh -c "corepack enable && pnpm install --frozen-lockfile --ignore-scripts && pnpm test:e2e"
+
+volumes:
+  node_modules:
+  next_cache:
+  e2e_node_modules:
+  e2e_next_cache:
