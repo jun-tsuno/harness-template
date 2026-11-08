@@ -22,6 +22,19 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 | `pnpm format` | biome の format と安全な修正（Markdown は対象外） |
 | `pnpm harness:test-hooks` | フックのセルフテスト |
 
+### Docker（ホストの Node が 22.13 未満のとき）
+
+ホストの Node が `engines`（>=22.13）を満たさないと `node:sqlite` が無く、ホストでの `pnpm dev`・`pnpm test`・`pnpm test:e2e` が失敗する。その場合は上の `init.sh`・`pnpm verify`・`pnpm test:e2e` の代わりにコンテナ経由で実行する（手順の詳細は README の「Docker で動かす」）。
+
+| コマンド | 内容 |
+|---|---|
+| `docker compose up -d --build` | :3000 で dev サーバをコンテナ起動（`init.sh` の代わり） |
+| `docker compose exec app pnpm verify` | 起動中のコンテナで検証 |
+| `docker compose run --rm e2e` | Playwright コンテナで E2E（app と同時に実行できる） |
+| `docker compose down` | 停止 |
+
+スキル・evaluator・フックはまだホスト前提で、Docker には対応していない。
+
 ## ディレクトリ構成
 
 ```
