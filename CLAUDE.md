@@ -8,7 +8,7 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 
 ## プロジェクトの記憶（最初に読み、常に従う）
 
-過去のセッションで学んだ禁止事項・必須事項・注意点。ハードルールとして扱う。ユーザーに指摘されたときや、今後のセッションに必要なことを学んだときは `/learn` で記録する。
+過去のセッションで学んだ禁止事項・必須事項・注意点。ハードルールとして扱う。毎セッションのコンテキストに入るので厳選する。記録すべき候補を見つけたらユーザーに提案し、承認されたら `/learn` で記録する（承認なしに追記しない）。
 
 @harness/lessons.md
 
@@ -22,7 +22,7 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 | `pnpm format` | biome の format と安全な修正（Markdown は対象外） |
 | `pnpm harness:test-hooks` | フックのセルフテスト |
 
-ハーネス（スキル・evaluator・フック）はホストで実行する。Node は `.node-version`（22 系）にそろえる（n なら `n auto`）。`engines`（>=22.13）を満たさないと `pnpm install` と `init.sh` が失敗する（`.npmrc` の `engine-strict`）。Docker（`compose.yaml`）はアプリを動かすための任意の手段で、ハーネスは使わない（README の「Docker で動かす」）。
+ハーネス（スキル・evaluator・フック）はホストで実行する。Node は `.node-version`（22 系）にそろえる（n なら `n auto`）。`engines`（>=22.13）を満たさないと `pnpm install` と `init.sh` が失敗する（`.npmrc` の `engine-strict`）。
 
 ## ディレクトリ構成
 
@@ -57,7 +57,7 @@ scripts/              ハーネス用の検査スクリプト
 | `/implement <#issue\|依頼>` | Issue を受け取り、テスト先行で実装・検証・コミットまで行う |
 | `/commit <メッセージ>` | 形式検証（`<prefix>/<説明>`）とシークレット確認付きでコミット |
 | `/verify` | typecheck・lint・規約・Vitest・E2E・フックのセルフテストを一括実行 |
-| `/learn <ルール>` | 恒久的な教訓を `harness/lessons.md` に記録する |
+| `/learn <ルール>` | 厳選した教訓を、ユーザーの承認を得て `harness/lessons.md` に記録する |
 | `/create-issue <依頼>` | feature/bug を判断して GitHub Issue を作成する |
 | `/create-pr` | コミット履歴からテンプレートを埋めて GitHub PR を作成する |
 
@@ -66,6 +66,6 @@ scripts/              ハーネス用の検査スクリプト
 - テストを skip・only・削除して green にしない。`--no-verify`、force push、`reset --hard` は使わない。
 - 「完了」とは、ユーザーがブラウザでその操作をできること。単体テストが通ることではない。
 - `alert`・`confirm`・`prompt` は使わず、画面内の UI で確認する。
-- `harness/lessons.md` は `/learn` 経由でのみ編集し、ユーザーの承認なしに教訓を消さない。
+- `harness/lessons.md` は `/learn` 経由でのみ編集する。教訓の追加も削除も、ユーザーの承認なしに行わない。
 - **環境変数・シークレット・個人情報をコードに直書きしない**。必ず `.env` ファイルに移し、`process.env.XXX` で参照する。`.env*` は `.gitignore` 済み。lefthook の pre-commit フックがシークレットパターンを検出してブロックする。
 - **デプロイ・リリース・インフラ変更操作を実行しない**。`deploy` サブコマンド・`sudo`・`kubectl apply/delete`・`terraform apply/destroy`・`pulumi up/destroy`・`ansible-playbook`・`docker push`・`npm/pnpm/yarn publish`・`gh release create` はすべて禁止。`settings.json` の deny と `guard-bash.sh` でハードブロックされている。

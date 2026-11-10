@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
- * ボードを開き、React のハイドレーション完了を待つ（教訓 L003）。
+ * ボードを開き、React のハイドレーション完了を待つ（前にクリックするとハンドラが動かないか、フォームが二重送信される）。
  * @param page Playwright のページ
  */
 export async function gotoBoard(page: Page): Promise<void> {

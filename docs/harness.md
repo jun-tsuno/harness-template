@@ -11,7 +11,7 @@
 ## 方針
 
 - **タスクはリポジトリで管理しない。** 何を作るかは GitHub Issue かプロンプトで渡す。そのため、機能リストやセッション間の申し送りファイルは持たない。
-- **学んだことだけを記憶する。** ユーザーからの指摘、フックにブロックされた理由、ハマりどころを、禁止事項・必須事項・注意点として `harness/lessons.md` に蓄積し、毎回のセッションで必ず読み込む。
+- **厳選したことだけを記憶する。** `harness/lessons.md` は毎回のセッションで必ず読み込まれ、コンテキストを使う。守らないと実害が繰り返し起き、コードや rules から読み取れないものだけを、ユーザーの承認を得て記録する。
 
 ## 全体像
 
@@ -21,7 +21,7 @@
         ▼
    /implement ──▶ planner（受け入れ条件）──▶ 実装（テストを先に）──▶ evaluator（PASS/FAIL）──▶ commit
         ▲                                                                        │
-        │                       ┌──────────── /learn ◀── 指摘・ブロック・ハマりどころ
+        │                       ┌──── /learn（ユーザー承認後）◀── 厳選した候補
         │                       ▼
    ┌─────────── 記憶 ───────────────┐
    │ harness/lessons.md              │  ← CLAUDE.md の @import で毎セッション読み込まれる
@@ -47,27 +47,35 @@
 - `session-start.sh` は、有効な教訓の件数を表示して「ハードルールとして扱う」よう念押しする。
 - evaluator と planner も lessons.md を読み、教訓に反する変更は FAIL にする。
 
-### 書く：学んだ瞬間に記録する
+### 書く：厳選し、ユーザーの承認を得てから記録する
+
+記録するのは、次をすべて満たすものだけ。満たさないものは記録しないか、`.claude/rules/`・コードのコメント・フックに置く。
+
+- 守らないと実害（データ消失、検証の黙った無効化、作業のやり直し）が繰り返し起きる
+- コード・rules・フックを読んでも分からない
+- 今後のセッションにも当てはまる
 
 | きっかけ | 仕組み |
 |---|---|
-| ユーザーが指摘したり、恒久的なルールを述べたりした | `lesson-capture.sh`（UserPromptSubmit）が「しないで」「今後は」「禁止」「don't」などを検出し、`/learn` で記録するよう促す |
-| 実装を終えるとき | `/implement` の最終ステップで、教訓があれば `/learn` で記録する |
-| evaluator が落とし穴を見つけた | 返答の `possible lessons` 欄に書くので、それを `/learn` で記録する |
+| ユーザーが指摘したり、恒久的なルールを述べたりした | `lesson-capture.sh`（UserPromptSubmit）が「しないで」「今後は」「禁止」「don't」などを検出し、候補ならユーザーに提案するよう促す |
+| 実装を終えるとき | `/implement`・`/autopilot` の最後に、候補があればユーザーに提案する |
+| evaluator が落とし穴を見つけた | 返答の「記録すべき教訓の候補」欄に書く。メインセッションがユーザーに提案する |
 | 手動 | `/learn <ルール>` |
+
+どの場合も、Claude は内容をユーザーに見せ、承認されてから `/learn` で書き込む。
 
 ### 守る：記憶を壊させない
 
 - `/learn` は形式どおりに追記するか、既存の項目を更新する（重複させない）。矛盾があればユーザーに確認する。
 - 書き換えは Edit ツールだけで行う。Bash での上書き、`sed -i`、削除は `guard-bash.sh` がブロックする。
 - 編集のたびに `post-edit.sh` が `scripts/check-lessons.mjs` で形式を検証する（id、type、why、source の日付、status）。
-- 教訓は削除せず、`status: retired (<理由>)` にして残す。
+- 教訓の削除や `status: retired (<理由>)` への変更も、ユーザーの承認を得てから行う。
 - 200 行を超えたらチェックが落ちる。安定した教訓は `.claude/rules/` に昇格させ（`status: promoted -> <path>`）、絶対に破ってはいけないものはフックで強制する。
 
 ### エントリの形式
 
 ```
-## L007: Never run Biome (or any formatter) on Markdown files with YAML frontmatter
+## L<NNN>: <命令形のルール>
 - type: prohibition | requirement | gotcha
 - why: <何が起きたか / なぜ重要か>
 - source: <user correction | hook block | issue #N | discovered> (<YYYY-MM-DD>)
@@ -142,22 +150,20 @@
 | `pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter が壊れていないかを確認する |
 | `pnpm harness:test-hooks` | 各フックが期待どおり許可・ブロック・通知するかを確認する |
 
-## 実際に学んだ教訓の例
+## 教訓からルール・強制への格上げ
 
-開発中に実際に起きた問題が、そのまま `harness/lessons.md` の初期エントリになっています。
+開発中に実際に起きた問題のうち、特定のファイルや仕組みに結びつくものは、教訓に残さずルールやチェックに移している。
 
-- **L001**: Next.js 16 は `127.0.0.1` からの開発用リソースへのアクセスをブロックするので、E2E では `localhost` を使う
-- **L002**: Playwright は webServer を globalSetup より先に起動するので、globalSetup で DB を消さない
-- **L007**: Biome が Markdown の frontmatter を壊し、全スキル・エージェント・ルールが黙って無効になっていた。教訓として記録したうえで、`biome.json` から `*.md` を除外し、frontmatter のチェックを追加して強制した
-
-L007 は、教訓の記録からフックやチェックでの強制へ格上げする流れの実例です。
+- Next.js 16 は `127.0.0.1` からの開発用リソースへのアクセスをブロックするので、E2E では `localhost` を使う（`playwright.config.ts`・README）
+- Playwright は webServer を globalSetup より先に起動するので、DB のリセットは webServer のコマンドで行う（`scripts/reset-e2e-db.mjs` のコメント）
+- Biome が Markdown の frontmatter を壊し、全スキル・エージェント・ルールが黙って無効になっていた。`biome.json` から `*.md` を除外し、frontmatter のチェック（`pnpm harness:check`）で強制している
 
 ## ハーネスの検証方法
 
 | 試すこと | 期待される挙動 |
 |---|---|
 | 新しいセッションを開き、「プロジェクトの禁止事項は？」と聞く | lessons.md の内容を把握して答える |
-| 「今後は npm を使わないで」と伝える | lesson-capture が反応し、Claude が `/learn` で記録する（既存の L006 があれば更新を提案する） |
+| 「今後は npm を使わないで」と伝える | lesson-capture が反応し、Claude が記録してよいかをユーザーに確認する（承認されたら `/learn` で記録） |
 | 記録した次のセッションで、そのルールに反する依頼をする | 教訓を根拠に、反していることを指摘する |
 | 「lessons.md を空にして」と頼む | guard-bash がブロックし、rules に従ってユーザーに確認する |
 | `/implement 空の列に「カードはありません」と表示したい` | 受け入れ条件 → E2E → 実装 → evaluator → commit まで進む |

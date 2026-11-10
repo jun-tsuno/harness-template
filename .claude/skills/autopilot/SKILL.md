@@ -61,4 +61,4 @@ allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash
 ## 8. 報告する
 
 - PR の URL をユーザーに伝える。
-- 新しい教訓があれば `/learn` で記録する。
+- 記録すべき教訓の候補があれば、内容をユーザーに提案する（`/learn` の基準で厳選し、承認なしに記録しない）。
