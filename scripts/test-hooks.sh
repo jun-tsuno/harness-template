@@ -61,10 +61,17 @@ backup="$(mktemp)"
 cp harness/lessons.md "$backup"
 edit_payload='{"tool_name":"Edit","tool_input":{"file_path":"'"$PWD"'/harness/lessons.md"}}'
 expect 0 post-edit.sh "$edit_payload" "accepts valid lessons"
+# lessons.md は空のこともあるので、検査用のエントリを一時的に足して確かめる
+add_lesson() { # add_lesson <type>
+  printf '\n## L999: テスト用の教訓\n- type: %s\n- why: テスト\n- source: discovered (2026-01-01)\n- status: active\n' "$1" >>harness/lessons.md
+}
+add_lesson gotcha
+expect 0 post-edit.sh "$edit_payload" "accepts a well-formed lesson"
+cp "$backup" harness/lessons.md
 printf '\n## L999: entry without fields\n' >>harness/lessons.md
 expect 2 post-edit.sh "$edit_payload" "rejects a lesson without type/why/source/status"
 cp "$backup" harness/lessons.md
-sed 's/^- type: gotcha$/- type: maybe/' "$backup" >harness/lessons.md
+add_lesson maybe
 expect 2 post-edit.sh "$edit_payload" "rejects an unknown lesson type"
 cp "$backup" harness/lessons.md
 rm -f "$backup"
@@ -104,7 +111,7 @@ expect 0 post-edit.sh "$fm_payload" "accepts valid rule frontmatter"
 
 # stop-verify.sh: loop guard
 expect 0 stop-verify.sh '{"stop_hook_active":true}' "lets Claude stop when already re-prompted"
-# stop-verify.sh: src に型エラーがあれば、ホストで typecheck して終了をブロックする（コンテナは使わない）
+# stop-verify.sh: src に型エラーがあれば、ホストで typecheck して終了をブロックする
 type_err="src/lib/zzStopVerifyTest.ts"
 trap 'rm -f "$type_err"' EXIT # 途中で中断しても残さない（後の trap で上書きされる前に削除済み）
 printf '%s\n' '/** テスト用（型エラー） */' 'export const zzBroken: number = "not a number";' >"$type_err"

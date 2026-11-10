@@ -3,7 +3,7 @@
 Claude Code のハーネス（指示・フック・権限・サブエージェント・記憶）を検証するためのデモリポジトリです。題材は **Next.js 16 + TypeScript のカンバンアプリ**です。
 
 - タスクは GitHub Issue かプロンプトで指示します。リポジトリでは管理しません。
-- セッションで学んだ禁止事項などは `harness/lessons.md` に記録され、毎セッション自動で読み込まれます。
+- 禁止事項などの教訓は `harness/lessons.md` に置き、毎セッション自動で読み込みます。コンテキストを圧迫しないよう厳選し、ユーザーの承認を得てから追加します。
 - 応答は日本語です（`settings.json` の `language`）。ルール・エージェント・スキルも日本語で書いています。
 - コンポーネントの書き方とディレクトリ構成は、ルール（指示）と検査スクリプト（強制）の両方でハーネスに組み込んでいます。
 
@@ -22,22 +22,7 @@ pnpm install
 bash harness/init.sh   # 依存確認 → dev サーバ起動 (http://localhost:3000) → スモークテスト
 ```
 
-### Docker で動かす（任意）
-
-ホストに Node.js や pnpm を入れたくない場合は、Docker（Compose v2）だけでアプリを動かせます。ハーネス（スキル・evaluator・フック）はホストで実行する前提なので、Claude Code で開発するときは上のホストでのセットアップを使います。コンテナの Node は 22 系、pnpm は `packageManager` の版です。
-
-```bash
-docker compose up --build          # dev サーバを起動 → http://localhost:3000
-docker compose exec app pnpm verify  # 起動中のコンテナで検証を実行
-docker compose run --rm e2e        # Playwright コンテナで E2E を実行（app と同時に動かせる）
-docker compose down                # 停止
-```
-
-- ソースはバインドマウントしているので、ホストで編集するとホットリロードで反映されます。
-- DB（`data/kanban.db`）はホスト側の `data/` に保存されるので、コンテナを作り直しても消えません。
-- `node_modules`・`.next`・pnpm のストアはコンテナ側のボリュームに置き、ホストと共有しません。依存がおかしくなったら `docker compose --profile e2e down -v` でボリュームごと消して作り直します（`--profile e2e` を付けないと E2E 用のボリュームは消えません）。
-- 環境変数は `.env` があれば読み込みます（無くても起動します）。
-- ブラウザでは `http://localhost:3000` を開きます（`127.0.0.1` だとハイドレーションされません。教訓 L001）。
+ブラウザでは `http://localhost:3000` を開きます（`127.0.0.1` だと Next.js 16 が開発用リソースをブロックし、ハイドレーションされません）。
 
 ## 使い方（Claude Code）
 
