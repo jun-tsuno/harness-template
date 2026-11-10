@@ -19,6 +19,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_PATH: "data/e2e.db" },
+    env: { DATABASE_PATH: "data/e2e.db", NEXT_DIST_DIR: ".next-e2e" },
   },
 });

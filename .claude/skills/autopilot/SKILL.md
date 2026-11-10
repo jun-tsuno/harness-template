@@ -2,7 +2,7 @@
 name: autopilot
 description: GitHub Issue のリンクを受け取り、ブランチ作成・テスト先行実装・検証・コミット・PR 作成までを一気通貫で行う。Issue URL を渡すだけでよい。
 argument-hint: "<GitHub Issue の URL（例: https://github.com/owner/repo/issues/42）>"
-allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash(git checkout *) Bash(git branch *) Bash(git log *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(bash harness/init.sh) Bash(bash harness/init.sh *) Bash(bash harness/run.sh *)
+allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash(git checkout *) Bash(git branch *) Bash(git log *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(bash harness/init.sh) Bash(bash harness/init.sh *) Bash(pnpm verify) Bash(pnpm test:e2e) Bash(pnpm test:e2e *) Bash(pnpm harness:test-hooks)
 ---
 
 # Autopilot: $ARGUMENTS
@@ -28,8 +28,8 @@ allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash
 
 ## 3. ベースラインを確認する
 
-1. `bash harness/init.sh` で app コンテナを起動する。
-2. `bash harness/run.sh e2e` が green であることを確認する。失敗していればユーザーに報告して中断する。
+1. `bash harness/init.sh` でサーバを起動する。
+2. `pnpm test:e2e` が green であることを確認する。失敗していればユーザーに報告して中断する。
 
 ## 4. テストを先に書いてから実装する
 
@@ -42,7 +42,7 @@ allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash
 
 ## 5. 検証する
 
-- `bash harness/run.sh verify`（typecheck・lint・規約・unit・ハーネス）と `bash harness/run.sh e2e` が green になること。フックを変更したら `bash harness/run.sh test-hooks` も実行する。
+- `pnpm verify`（typecheck・lint・規約・unit・ハーネス）と `pnpm test:e2e` が green になること。フックを変更したら `pnpm harness:test-hooks` も実行する。
 - `evaluator` サブエージェントに、Issue・受け入れ条件・起動中のアプリを渡して確認させる。FAIL なら指摘を直して再度確認させる。evaluator を通すためにテストを弱めることは禁止。
 
 ## 6. コミットする

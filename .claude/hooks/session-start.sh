@@ -4,7 +4,17 @@
 # このフックはリポジトリの状態を示し、教訓と規約が適用されることを念押しする。
 set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
-source harness/runtime.sh
+
+# Node が engines を満たさないと、検証やフックの検査が node:sqlite などで失敗するので最初に知らせる
+if ! node_msg="$(bash harness/init.sh --check 2>&1)"; then
+  echo "(session-start) 警告: ${node_msg#FAIL: }"
+fi
+
+if [[ ! -d node_modules ]]; then
+  pnpm install --frozen-lockfile >/dev/null 2>&1 \
+    && echo "(session-start) pnpm で依存をインストールしました" \
+    || echo "(session-start) 警告: pnpm install に失敗しました。手動で実行してください"
+fi
 
 echo "# セッションコンテキスト（.claude/hooks/session-start.sh が自動注入）"
 echo
@@ -12,9 +22,6 @@ echo "ブランチ: $(git branch --show-current 2>/dev/null)"
 git log --oneline -n 5 2>/dev/null | sed 's/^/  /'
 dirty="$(git status --porcelain 2>/dev/null | head -n 10)"
 [[ -n "$dirty" ]] && { echo "未コミットの変更:"; sed 's/^/  /' <<<"$dirty"; }
-echo "実行環境: Docker（ホストの OS・Node によらず常にコンテナで実行する）"
-echo "  pnpm をホストで直接実行せず、bash harness/init.sh と bash harness/run.sh verify|e2e|test-hooks|exec を使う。"
-harness_app_running && echo "  app コンテナ: 起動中" || echo "  app コンテナ: 停止中（bash harness/init.sh で起動。停止中はフックの検査がスキップされる）"
 echo
 
 if [[ -f harness/lessons.md ]]; then

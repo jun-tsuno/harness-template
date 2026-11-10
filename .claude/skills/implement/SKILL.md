@@ -15,7 +15,7 @@ argument-hint: "<#12 のような Issue 番号 | 作りたいもの>"
 
 ## 2. 準備
 1. `git status` がクリーンであること（クリーンでない場合は理由を把握している）。
-2. `bash harness/init.sh` のあと `bash harness/run.sh e2e` を実行する。変更前の状態が green であることを確認し、以後の失敗が自分の変更によるものだと分かるようにする。
+2. `bash harness/init.sh` のあと `pnpm test:e2e` を実行する。変更前の状態が green であることを確認し、以後の失敗が自分の変更によるものだと分かるようにする。
 
 ## 3. テストを先に書いてから実装する
 - 各受け入れ条件を UI 操作で確認する E2E テストを `e2e/` に追加する。テスト名は振る舞いで付け、Issue なら番号を付ける（例: `test("空の列に案内文を表示する (#12)")`）。実行して失敗することを確認する。
@@ -26,7 +26,7 @@ argument-hint: "<#12 のような Issue 番号 | 作りたいもの>"
 - `src/lib/` に新しいロジックを入れたら、Vitest の単体テストを追加する。
 
 ## 4. 検証する
-- `bash harness/run.sh verify`（typecheck・lint・規約・unit・ハーネス）と `bash harness/run.sh e2e` が通ること。
+- `pnpm verify`（typecheck・lint・規約・unit・ハーネス）と `pnpm test:e2e` が通ること。
 - `evaluator` サブエージェントに、タスクと受け入れ条件を渡して確認させる。FAIL なら指摘を直して再度確認させる。evaluator を通すためにテストを弱めることは禁止。
 
 ## 5. 仕上げ

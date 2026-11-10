@@ -108,10 +108,22 @@
 - type: requirement
 - why: 実行環境をコンテナにそろえるため。ホストで `pnpm verify`・`pnpm test:e2e`・`pnpm dev` を直接呼ばない。ホストの Node のバージョンで host / docker を自動判定する方式は採らない。
 - source: user correction (2026-11-08)
-- status: active
+- status: retired (#11 でハーネスをホスト実行に戻し、Node は .node-version と engine-strict でそろえる方針に変えたため。ユーザー承認済み 2026-11-10)
 
 ## L016: フックで「ブロックはしないが知らせたい」ときは stderr ではなく stdout に JSON（PostToolUse は `hookSpecificOutput.additionalContext`、Stop は `systemMessage`）を出す
 - type: gotcha
-- why: Claude Code は exit 0 のフックの stderr を Claude にもユーザーにも見せないので、コンテナ停止中に検査をスキップした警告が黙って消えていた（evaluator が指摘）。harness/runtime.sh の harness_hook_can_run が JSON を出す。
+- why: Claude Code は exit 0 のフックの stderr を Claude にもユーザーにも見せないので、コンテナ停止中に検査をスキップした警告が黙って消えていた（#7 で evaluator が指摘。その仕組みは #11 で削除したが、フックで通知するときの注意として残す）。
 - source: issue #7 (2026-11-08)
+- status: active
+
+## L017: :3000 の dev サーバと Playwright の webServer を同時に動かすときは distDir を分ける（`NEXT_DIST_DIR=.next-e2e`）
+- type: gotcha
+- why: Next 16 は同じ distDir で `next dev` を2つ起動させず、`init.sh` の起動中に `pnpm test:e2e` を実行すると webServer が「Another next dev server is already running」で失敗した。next.config.ts の distDir を環境変数で切り替え、Next が tsconfig.json に追記する `.next-e2e/**` の include もコミットしておく。
+- source: issue #11 (2026-11-10)
+- status: active
+
+## L018: `nohup pnpm exec next dev &` で起動したサーバは、PID ではなくプロセスグループごと止める（`set -m` で起動し `kill -- -PGID`）
+- type: gotcha
+- why: 先頭の pnpm の PID に SIGTERM を送っても、子の next / next-server が残って :3000 が応答し続け、`init.sh --stop` が「stopped」と嘘をついていた。止めたあとは :3000 が応答しないことも確かめる。
+- source: issue #11 (2026-11-10)
 - status: active

@@ -12,3 +12,4 @@ CLAUDE.local.md
 harness/.logs/
 .playwright-mcp/
 .pnpm-store/
+.next-e2e/
