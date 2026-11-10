@@ -9,3 +9,4 @@ playwright-report
 harness/.logs
 .playwright-mcp
 *.tsbuildinfo
+.next-e2e

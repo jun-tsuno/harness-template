@@ -22,6 +22,6 @@ argument-hint: "<ルール、または何が起きたか>"
    ```
 
    文脈を知らない将来のセッションでも従えるように書く。コマンド、ファイル、API の名前を出し、代わりに何をすべきかを書く。日本語で書く（識別子やコマンドはそのまま）。
-5. `bash harness/run.sh exec pnpm harness:check` が通ること（編集後フックも実行する）。
+5. `pnpm harness:check` が通ること（編集後フックも実行する）。
 6. 特定のファイルに結びついた安定した教訓は、`.claude/rules/` のルールへの昇格を提案する（昇格したら `status: promoted -> <path>`）。絶対に起きてはいけないことなら、フックや `scripts/check-conventions.mjs` での強制も提案する。
 7. どの項目を追加・変更したかをユーザーに伝える。

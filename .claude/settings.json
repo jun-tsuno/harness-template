@@ -22,21 +22,7 @@
       "Bash(git show *)",
       "Bash(git add *)",
       "Bash(git commit *)",
-      "mcp__playwright__*",
-      "Bash(bash harness/run.sh *)",
-      "Bash(docker compose ps)",
-      "Bash(docker compose ps *)",
-      "Bash(docker compose logs *)",
-      "Bash(docker compose up -d)",
-      "Bash(docker compose up -d app)",
-      "Bash(docker compose up -d --build)",
-      "Bash(docker compose up -d --build app)",
-      "Bash(docker compose stop app)",
-      "Bash(docker compose down)",
-      "Bash(docker compose exec app *)",
-      "Bash(docker compose exec -T app *)",
-      "Bash(docker compose run --rm e2e)",
-      "Bash(docker compose run --rm e2e *)"
+      "mcp__playwright__*"
     ],
     "ask": ["Bash(pnpm add *)", "Bash(pnpm remove *)", "Bash(git push *)"],
     "deny": [
