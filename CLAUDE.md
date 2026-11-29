@@ -60,6 +60,7 @@ scripts/              ハーネス用の検査スクリプト
 | `/learn <ルール>` | 厳選した教訓を、ユーザーの承認を得て `harness/lessons.md` に記録する |
 | `/create-issue <依頼>` | feature/bug を判断して GitHub Issue を作成する |
 | `/create-pr` | コミット履歴からテンプレートを埋めて GitHub PR を作成する |
+| `/review-pr <PR番号\|URL> [--post]` | 差分・受け入れ条件・規約・教訓に照らして PR をレビューする（`--post` で PR にコメント投稿） |
 
 ## 絶対のルール
 

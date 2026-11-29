@@ -86,6 +86,7 @@ AGENTS.md                      # next dev が生成する Next.js 16 向けの�
     implement/                 # Issue・プロンプト駆動の実装フロー
     learn/                     # 記憶の追加・更新
     verify/                    # 全チェック
+    review-pr/                 # PR のレビュー（読み取り専用、--post で投稿）
   agents/
     planner.md                 # 受け入れ条件とテスト計画（読み取り専用）
     evaluator.md               # 懐疑的な QA（読み取り専用 + Playwright）
