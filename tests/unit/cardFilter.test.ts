@@ -20,36 +20,36 @@ const columns: Column[] = [
 ];
 
 describe("cardMatches", () => {
-  it("matches title case-insensitively", () => {
+  it("タイトルに大文字小文字を区別せずマッチする", () => {
     expect(cardMatches(makeCard(1, "Buy Milk"), "milk")).toBe(true);
   });
 
-  it("matches description", () => {
+  it("説明にマッチする", () => {
     expect(cardMatches(makeCard(1, "x", "quarterly sales"), "SALES")).toBe(true);
   });
 
-  it("treats a blank query as matching everything", () => {
+  it("空白だけの検索語はすべてのカードにマッチする", () => {
     expect(cardMatches(makeCard(1, "x"), "   ")).toBe(true);
   });
 
-  it("rejects cards that match neither title nor description", () => {
+  it("タイトルにも説明にもマッチしないカードは除外する", () => {
     expect(cardMatches(makeCard(1, "Buy milk", "store"), "report")).toBe(false);
   });
 });
 
 describe("filterColumns", () => {
-  it("returns the columns unchanged for an empty query", () => {
+  it("検索語が空なら列をそのまま返す", () => {
     expect(filterColumns(columns, "")).toBe(columns);
   });
 
-  it("keeps every column while filtering their cards", () => {
+  it("カードを絞り込んでもすべての列を残す", () => {
     const result = filterColumns(columns, "sales");
     expect(result.map((c) => c.title)).toEqual(["To Do", "Done"]);
     expect(result[0]?.cards.map((c) => c.id)).toEqual([2]);
     expect(result[1]?.cards).toEqual([]);
   });
 
-  it("trims surrounding whitespace in the query", () => {
+  it("検索語の前後の空白を無視する", () => {
     expect(filterColumns(columns, "  bug ")[1]?.cards.map((c) => c.id)).toEqual([3]);
   });
 });
