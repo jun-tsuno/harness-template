@@ -23,8 +23,7 @@ type BoardColumnProps = {
  * 1つの列（見出し・件数・列の操作・カード一覧・追加フォーム）を表示する。モード管理は `useBoardColumn` が行う。
  */
 export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardColumnProps) {
-  const { mode, startRenaming, startDeleting, cancel, renameState, renameAction, renamePending } =
-    useBoardColumn();
+  const { mode, startRenaming, startDeleting, backToView } = useBoardColumn();
 
   return (
     <section
@@ -33,13 +32,7 @@ export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardCo
       data-testid="column"
     >
       {mode === "renaming" ? (
-        <ColumnRenameForm
-          column={column}
-          state={renameState}
-          formAction={renameAction}
-          pending={renamePending}
-          onCancel={cancel}
-        />
+        <ColumnRenameForm column={column} onDone={backToView} onCancel={backToView} />
       ) : (
         <header className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
@@ -57,7 +50,7 @@ export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardCo
         </header>
       )}
       {mode === "confirmingDelete" && (
-        <ColumnDeleteConfirm column={column} cardCount={totalCardCount} onCancel={cancel} />
+        <ColumnDeleteConfirm column={column} cardCount={totalCardCount} onCancel={backToView} />
       )}
       <ul className="my-3 flex flex-col gap-2">
         {column.cards.map((card) => (

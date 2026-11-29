@@ -1,30 +1,24 @@
-import type { FormState } from "@/app/actions";
+"use client";
+
 import { Button } from "@/components/Button/Button";
 import type { Column } from "@/lib/types";
+import { useColumnRenameForm } from "./useColumnRenameForm";
 
 type ColumnRenameFormProps = {
   /** 名前を変更する列 */
   column: Column;
-  /** 直近の保存結果 */
-  state: FormState;
-  /** 保存アクション */
-  formAction: (formData: FormData) => void;
-  /** 保存中か */
-  pending: boolean;
+  /** 保存に成功したときに呼ばれる */
+  onDone: () => void;
   /** キャンセル時に呼ばれる */
   onCancel: () => void;
 };
 
 /**
- * 列のタイトルを変更するフォーム（表示のみ。状態は親から受け取る）。
+ * 列のタイトルを変更するフォーム。保存状態は `useColumnRenameForm` が持ち、開き直すたびに初期化される。
  */
-export function ColumnRenameForm({
-  column,
-  state,
-  formAction,
-  pending,
-  onCancel,
-}: ColumnRenameFormProps) {
+export function ColumnRenameForm({ column, onDone, onCancel }: ColumnRenameFormProps) {
+  const { state, formAction, pending } = useColumnRenameForm(onDone);
+
   return (
     <form action={formAction} className="flex flex-col gap-1.5">
       <input type="hidden" name="id" value={column.id} />
