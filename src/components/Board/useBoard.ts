@@ -9,13 +9,19 @@ type UseBoardResult = {
   setQuery: (query: string) => void;
   /** 検索語で絞り込んだ列（列自体はすべて残る） */
   visibleColumns: Column[];
+  /** 列 ID ごとのカードの総数（検索で絞り込む前の枚数） */
+  totalCardCounts: Record<number, number>;
 };
 
 /**
- * ボードの検索語を管理し、検索語にマッチするカードだけを含む列を返す。
+ * ボードの検索語を管理し、検索語にマッチするカードだけを含む列と、列ごとのカードの総数を返す。
  */
 export function useBoard(columns: Column[]): UseBoardResult {
   const [query, setQuery] = useState("");
   const visibleColumns = useMemo(() => filterColumns(columns, query), [columns, query]);
-  return { query, setQuery, visibleColumns };
+  const totalCardCounts = useMemo(
+    () => Object.fromEntries(columns.map((column) => [column.id, column.cards.length])),
+    [columns],
+  );
+  return { query, setQuery, visibleColumns, totalCardCounts };
 }

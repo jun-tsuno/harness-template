@@ -53,3 +53,28 @@ export async function addCard(page: Page, columnTitle: string, title: string): P
   await expect(created).toBeVisible();
   return created;
 }
+
+/**
+ * 「列を追加」ボタンから列を追加し、表示されるまで待つ。
+ */
+export async function addColumn(page: Page, title: string): Promise<Locator> {
+  await page.getByRole("button", { name: "列を追加", exact: true }).click();
+  await page.getByLabel("新しい列のタイトル").fill(title);
+  await page
+    .getByRole("form", { name: "列を追加" })
+    .getByRole("button", { name: "追加", exact: true })
+    .click();
+  const created = column(page, title);
+  await expect(created).toBeVisible();
+  return created;
+}
+
+/**
+ * 列の削除ボタンを押し、確認 UI で削除を確定して列が消えるまで待つ。
+ */
+export async function deleteColumn(page: Page, title: string): Promise<void> {
+  const target = column(page, title);
+  await target.getByRole("button", { name: "列を削除", exact: true }).click();
+  await target.getByRole("button", { name: "削除する", exact: true }).click();
+  await expect(column(page, title)).toHaveCount(0);
+}

@@ -174,3 +174,40 @@ export function moveCard(db: DatabaseSync, id: number, direction: MoveDirection)
   );
   return getCard(db, id);
 }
+
+/**
+ * ボードの右端に列を作成する。
+ */
+export function createColumn(db: DatabaseSync, title: string): Column {
+  const row = db.prepare("SELECT COALESCE(MAX(position), -1) + 1 AS next FROM columns").get() as {
+    next: number;
+  };
+  const result = db
+    .prepare("INSERT INTO columns (title, position) VALUES (?, ?)")
+    .run(title, row.next);
+  return { id: Number(result.lastInsertRowid), title, position: row.next, cards: [] };
+}
+
+/**
+ * 列のタイトルを変更する。列が存在しなければ `false` を返す。
+ */
+export function renameColumn(db: DatabaseSync, id: number, title: string): boolean {
+  const result = db.prepare("UPDATE columns SET title = ? WHERE id = ?").run(title, id);
+  return Number(result.changes) > 0;
+}
+
+/**
+ * 列と、その列に含まれるカードを削除する。列が存在しなければ `false` を返す。
+ */
+export function deleteColumn(db: DatabaseSync, id: number): boolean {
+  db.exec("BEGIN");
+  try {
+    db.prepare("DELETE FROM cards WHERE column_id = ?").run(id);
+    const result = db.prepare("DELETE FROM columns WHERE id = ?").run(id);
+    db.exec("COMMIT");
+    return Number(result.changes) > 0;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
