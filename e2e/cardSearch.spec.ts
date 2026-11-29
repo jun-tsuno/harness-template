@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { addCard, card, column, gotoBoard, uniqueTitle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 /**
  * ボード上部の検索入力欄を取得する。
  */
-function searchBox(page: Page) {
+function searchBox(page: Page): Locator {
   return page.getByRole("searchbox", { name: "カードを検索" });
 }
 
@@ -88,4 +88,25 @@ test("入力をクリアすると全カードが再表示される (#5)", async 
 
   await expect(card(page, first)).toBeVisible();
   await expect(card(page, second)).toBeVisible();
+});
+
+test("検索中は列の件数バッジが表示中のカード枚数になる (#5)", async ({ page }) => {
+  const keyword = uniqueTitle("count-filter");
+  await addCard(page, "To Do", `${keyword} a`);
+  await addCard(page, "To Do", `${keyword} b`);
+  await addCard(page, "To Do", uniqueTitle("count-other"));
+
+  const todoCount = column(page, "To Do").getByTestId("card-count");
+  const doneCount = column(page, "Done").getByTestId("card-count");
+  const todoTotal = await todoCount.textContent();
+  const doneTotal = await doneCount.textContent();
+
+  const input = searchBox(page);
+  await input.fill(keyword);
+  await expect(todoCount).toHaveText("2");
+  await expect(doneCount).toHaveText("0");
+
+  await input.fill("");
+  await expect(todoCount).toHaveText(todoTotal ?? "");
+  await expect(doneCount).toHaveText(doneTotal ?? "");
 });
