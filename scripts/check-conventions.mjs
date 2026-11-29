@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// src/ 配下のコーディング規約とディレクトリ構成を検査する（.claude/rules/components.md, structure.md）。
+// src/ 配下のコーディング規約とディレクトリ構成、テスト名を検査する（.claude/rules/components.md, structure.md, testing.md）。
 //   node scripts/check-conventions.mjs
 // 終了コード 0 = 問題なし, 1 = 違反あり（stderr に file:line で出力）
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -155,9 +155,30 @@ for (const file of files) {
   });
 }
 
+// 4. テスト名は日本語（.claude/rules/testing.md）。
+//    describe（test.describe を含む）は関数名のことがあり、test.step はテスト名ではないので対象外。
+//    名前を次の行に書く形と it.each(...)("...") は検出しない。
+const JAPANESE = /[ぁ-ヿ一-鿿]/;
+const TEST_NAME =
+  /^\s*(?:test|it)(?:\.(?:skip|only|fixme|fail|slow|todo|concurrent))?\(\s*(["'`])(.*?)\1/;
+const testFiles = ["e2e", "tests", SRC]
+  .filter((dir) => existsSync(dir))
+  .flatMap(walk)
+  .filter((f) => /\.(spec|test)\.tsx?$/.test(f));
+for (const file of testFiles) {
+  readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, index) => {
+      const match = TEST_NAME.exec(line);
+      if (match && !JAPANESE.test(match[2])) {
+        report(relative(".", file), index + 1, "テスト名（test・it）は日本語で書いてください");
+      }
+    });
+}
+
 if (errors.length > 0) {
   console.error(`規約チェックで ${errors.length} 件の違反:`);
   for (const error of errors) console.error(`  - ${error}`);
   process.exit(1);
 }
-console.log(`conventions OK: ${files.length} files`);
+console.log(`conventions OK: ${files.length} files, ${testFiles.length} test files`);
