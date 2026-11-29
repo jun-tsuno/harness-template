@@ -5,26 +5,26 @@ test.beforeEach(async ({ page }) => {
   await gotoBoard(page);
 });
 
-test("shows the default columns", async ({ page }) => {
+test("既定の列が表示される", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Kanban" })).toBeVisible();
   for (const title of ["To Do", "In Progress", "Done"]) {
     await expect(column(page, title)).toBeVisible();
   }
 });
 
-test("adds a card to a column", async ({ page }) => {
+test("列にカードを追加できる", async ({ page }) => {
   const title = uniqueTitle("add");
   await addCard(page, "To Do", title);
   await expect(card(column(page, "In Progress"), title)).toHaveCount(0);
 });
 
-test("rejects an empty card title", async ({ page }) => {
+test("空のカードタイトルは追加できない", async ({ page }) => {
   const todo = column(page, "To Do");
   await todo.getByRole("button", { name: "追加" }).click();
   await expect(todo.getByRole("alert")).toHaveText("タイトルを入力してください");
 });
 
-test("edits a card's title and description", async ({ page }) => {
+test("カードのタイトルと説明を編集できる", async ({ page }) => {
   const title = uniqueTitle("edit");
   const created = await addCard(page, "To Do", title);
   await created.getByRole("button", { name: "編集" }).click();
@@ -39,14 +39,14 @@ test("edits a card's title and description", async ({ page }) => {
   await expect(updated).toContainText("details");
 });
 
-test("deletes a card", async ({ page }) => {
+test("カードを削除できる", async ({ page }) => {
   const title = uniqueTitle("delete");
   const created = await addCard(page, "To Do", title);
   await created.getByRole("button", { name: "削除" }).click();
   await expect(card(page, title)).toHaveCount(0);
 });
 
-test("moves a card between columns", async ({ page }) => {
+test("カードを列の間で移動できる", async ({ page }) => {
   const title = uniqueTitle("move");
   const created = await addCard(page, "To Do", title);
   await expect(created.getByRole("button", { name: "左の列へ移動" })).toBeDisabled();
@@ -64,14 +64,14 @@ test("moves a card between columns", async ({ page }) => {
   await expect(card(column(page, "In Progress"), title)).toBeVisible();
 });
 
-test("persists cards across reloads", async ({ page }) => {
+test("リロードしてもカードが残る", async ({ page }) => {
   const title = uniqueTitle("persist");
   await addCard(page, "To Do", title);
   await gotoBoard(page);
   await expect(card(column(page, "To Do"), title)).toBeVisible();
 });
 
-test("shows the card count per column", async ({ page }) => {
+test("列ごとのカード枚数が表示される", async ({ page }) => {
   const todo = column(page, "To Do");
   const countBadge = todo.getByTestId("card-count");
   const before = Number(await countBadge.textContent());

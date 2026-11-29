@@ -26,27 +26,27 @@ beforeEach(() => {
 });
 
 describe("seedDefaultColumns", () => {
-  it("creates the default columns once", () => {
+  it("既定の列を一度だけ作成する", () => {
     seedDefaultColumns(db);
     expect(getBoard(db).map((c) => c.title)).toEqual([...DEFAULT_COLUMNS]);
   });
 });
 
 describe("createCard", () => {
-  it("appends cards to the end of a column", () => {
+  it("カードを列の末尾に追加する", () => {
     const first = createCard(db, { columnId: columnId(0), title: "A", description: "" });
     const second = createCard(db, { columnId: columnId(0), title: "B", description: "memo" });
     expect(second.position).toBeGreaterThan(first.position);
     expect(getBoard(db)[0]?.cards.map((c) => c.title)).toEqual(["A", "B"]);
   });
 
-  it("throws for an unknown column", () => {
+  it("存在しない列には例外を投げる", () => {
     expect(() => createCard(db, { columnId: 999, title: "x", description: "" })).toThrow();
   });
 });
 
 describe("updateCard", () => {
-  it("updates title and description", () => {
+  it("タイトルと説明を更新する", () => {
     const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
     expect(updateCard(db, card.id, { title: "A2", description: "d" })).toMatchObject({
       title: "A2",
@@ -54,13 +54,13 @@ describe("updateCard", () => {
     });
   });
 
-  it("returns null for an unknown card", () => {
+  it("存在しないカードには null を返す", () => {
     expect(updateCard(db, 999, { title: "x", description: "" })).toBeNull();
   });
 });
 
 describe("deleteCard", () => {
-  it("removes the card", () => {
+  it("カードを削除する", () => {
     const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
     expect(deleteCard(db, card.id)).toBe(true);
     expect(deleteCard(db, card.id)).toBe(false);
@@ -69,26 +69,26 @@ describe("deleteCard", () => {
 });
 
 describe("moveCard", () => {
-  it("moves a card right and left between adjacent columns", () => {
+  it("カードを隣の列へ左右に移動する", () => {
     const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
     expect(moveCard(db, card.id, "right")?.columnId).toBe(columnId(1));
     expect(moveCard(db, card.id, "right")?.columnId).toBe(columnId(2));
     expect(moveCard(db, card.id, "left")?.columnId).toBe(columnId(1));
   });
 
-  it("is a no-op at the board edges", () => {
+  it("ボードの端では何もしない", () => {
     const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
     expect(moveCard(db, card.id, "left")?.columnId).toBe(columnId(0));
   });
 
-  it("appends the moved card to the end of the target column", () => {
+  it("移動したカードを移動先の列の末尾に置く", () => {
     createCard(db, { columnId: columnId(1), title: "existing", description: "" });
     const card = createCard(db, { columnId: columnId(0), title: "moved", description: "" });
     moveCard(db, card.id, "right");
     expect(getBoard(db)[1]?.cards.map((c) => c.title)).toEqual(["existing", "moved"]);
   });
 
-  it("returns null for an unknown card", () => {
+  it("存在しないカードには null を返す", () => {
     expect(moveCard(db, 999, "right")).toBeNull();
   });
 });
