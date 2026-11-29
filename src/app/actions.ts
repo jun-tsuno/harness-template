@@ -1,9 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createCard, deleteCard, moveCard, updateCard } from "@/lib/boardRepository";
+import {
+  createCard,
+  createColumn,
+  deleteCard,
+  deleteColumn,
+  moveCard,
+  renameColumn,
+  updateCard,
+} from "@/lib/boardRepository";
 import { getDb } from "@/lib/db";
-import { parseCardInput, parseId } from "@/lib/validation";
+import { parseCardInput, parseColumnTitle, parseId } from "@/lib/validation";
 
 /** フォーム送信の結果。`error` が `null` なら成功。 */
 export type FormState = { error: string | null };
@@ -70,5 +78,47 @@ export async function moveCardAction(formData: FormData): Promise<void> {
   const direction = formData.get("direction");
   if (id === null || (direction !== "left" && direction !== "right")) return;
   moveCard(getDb(), id, direction);
+  revalidatePath("/");
+}
+
+/**
+ * ボードの右端に列を追加する Server Action。
+ */
+export async function createColumnAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseColumnTitle(formData.get("title"));
+  if (!parsed.ok) return { error: parsed.error };
+
+  try {
+    createColumn(getDb(), parsed.value);
+  } catch (error) {
+    console.error("createColumnAction failed", error);
+    return { error: "列を追加できませんでした" };
+  }
+  revalidatePath("/");
+  return { error: null };
+}
+
+/**
+ * 列のタイトルを変更する Server Action。
+ */
+export async function renameColumnAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = parseId(formData.get("id"));
+  if (id === null) return { error: "列が不正です" };
+
+  const parsed = parseColumnTitle(formData.get("title"));
+  if (!parsed.ok) return { error: parsed.error };
+
+  if (!renameColumn(getDb(), id, parsed.value)) return { error: "列が見つかりません" };
+  revalidatePath("/");
+  return { error: null };
+}
+
+/**
+ * 列とその中のカードを削除する Server Action。不正な ID は無視する。
+ */
+export async function deleteColumnAction(formData: FormData): Promise<void> {
+  const id = parseId(formData.get("id"));
+  if (id === null) return;
+  deleteColumn(getDb(), id);
   revalidatePath("/");
 }

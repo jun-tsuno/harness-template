@@ -2,11 +2,14 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   createCard,
+  createColumn,
   DEFAULT_COLUMNS,
   deleteCard,
+  deleteColumn,
   getBoard,
   migrate,
   moveCard,
+  renameColumn,
   seedDefaultColumns,
   updateCard,
 } from "@/lib/boardRepository";
@@ -90,5 +93,63 @@ describe("moveCard", () => {
 
   it("存在しないカードには null を返す", () => {
     expect(moveCard(db, 999, "right")).toBeNull();
+  });
+});
+
+describe("createColumn", () => {
+  it("列をボードの右端に追加する", () => {
+    const created = createColumn(db, "Review");
+    const board = getBoard(db);
+    expect(board.map((c) => c.title)).toEqual([...DEFAULT_COLUMNS, "Review"]);
+    expect(board.at(-1)).toMatchObject({ id: created.id, title: "Review", cards: [] });
+  });
+
+  it("追加した列にカードを作成できる", () => {
+    const created = createColumn(db, "Review");
+    createCard(db, { columnId: created.id, title: "A", description: "" });
+    expect(
+      getBoard(db)
+        .at(-1)
+        ?.cards.map((c) => c.title),
+    ).toEqual(["A"]);
+  });
+});
+
+describe("renameColumn", () => {
+  it("列のタイトルを変更する", () => {
+    expect(renameColumn(db, columnId(0), "Backlog")).toBe(true);
+    expect(getBoard(db)[0]?.title).toBe("Backlog");
+  });
+
+  it("存在しない列には false を返す", () => {
+    expect(renameColumn(db, 999, "x")).toBe(false);
+  });
+});
+
+describe("deleteColumn", () => {
+  it("列と中のカードを削除し、他の列は残す", () => {
+    const removedId = columnId(0);
+    createCard(db, { columnId: removedId, title: "gone", description: "" });
+    createCard(db, { columnId: columnId(1), title: "kept", description: "" });
+
+    expect(deleteColumn(db, removedId)).toBe(true);
+
+    const board = getBoard(db);
+    expect(board.map((c) => c.title)).toEqual(["In Progress", "Done"]);
+    expect(board.flatMap((c) => c.cards.map((card) => card.title))).toEqual(["kept"]);
+    const orphan = db
+      .prepare("SELECT COUNT(*) AS count FROM cards WHERE column_id = ?")
+      .get(removedId) as { count: number };
+    expect(orphan.count).toBe(0);
+  });
+
+  it("存在しない列には false を返す", () => {
+    expect(deleteColumn(db, 999)).toBe(false);
+  });
+
+  it("削除した列の隣同士でカードを移動できる", () => {
+    deleteColumn(db, columnId(1));
+    const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
+    expect(moveCard(db, card.id, "right")?.columnId).toBe(columnId(1));
   });
 });

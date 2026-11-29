@@ -1,5 +1,6 @@
 "use client";
 
+import { AddColumnForm } from "@/components/AddColumnForm/AddColumnForm";
 import { BoardColumn } from "@/components/BoardColumn/BoardColumn";
 import type { Column } from "@/lib/types";
 import { useBoard } from "./useBoard";
@@ -10,10 +11,10 @@ type BoardProps = {
 };
 
 /**
- * カンバンボード全体と、カードを絞り込む検索入力欄を表示する。データは呼び出し元のサーバーコンポーネントで取得して渡す。
+ * カンバンボード全体・カードを絞り込む検索入力欄・列の追加フォームを表示する。データは呼び出し元のサーバーコンポーネントで取得して渡す。
  */
 export function Board({ columns }: BoardProps) {
-  const { query, setQuery, visibleColumns } = useBoard(columns);
+  const { query, setQuery, visibleColumns, totalCardCounts } = useBoard(columns);
 
   return (
     <div className="flex flex-col gap-4">
@@ -33,10 +34,12 @@ export function Board({ columns }: BoardProps) {
           <BoardColumn
             key={column.id}
             column={column}
+            totalCardCount={totalCardCounts[column.id] ?? 0}
             isFirst={index === 0}
             isLast={index === visibleColumns.length - 1}
           />
         ))}
+        <AddColumnForm />
       </div>
     </div>
   );

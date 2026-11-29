@@ -3,6 +3,9 @@ export const CARD_TITLE_MAX = 100;
 /** カード説明の最大文字数 */
 export const CARD_DESCRIPTION_MAX = 1000;
 
+/** 列タイトルの最大文字数 */
+export const COLUMN_TITLE_MAX = 50;
+
 /** 検証済みのカード入力 */
 export type CardInput = { title: string; description: string };
 
@@ -42,4 +45,18 @@ export function parseCardInput(
 export function parseId(raw: unknown): number | null {
   const n = typeof raw === "string" ? Number(raw) : typeof raw === "number" ? raw : Number.NaN;
   return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/**
+ * フォーム入力を列タイトルとして検証し、前後の空白を除いて返す。
+ */
+export function parseColumnTitle(raw: unknown): ValidationResult<string> {
+  const title = typeof raw === "string" ? raw.trim() : "";
+  if (title.length === 0) {
+    return { ok: false, error: "列のタイトルを入力してください" };
+  }
+  if (title.length > COLUMN_TITLE_MAX) {
+    return { ok: false, error: `列のタイトルは${COLUMN_TITLE_MAX}文字以内で入力してください` };
+  }
+  return { ok: true, value: title };
 }
