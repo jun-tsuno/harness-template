@@ -19,8 +19,10 @@ mkdir -p "$LOG_DIR"
 if [[ "${1:-}" == "--stop" ]]; then
   # PID ファイルにはプロセスグループ ID が入っている。pnpm → next → next-server と子が続くので、
   # 先頭だけ kill しても next-server が残る。グループごと止め、:PORT が応答しなくなるまで確かめる。
-  if [[ -f "$PID_FILE" ]] && kill -0 -- "-$(cat "$PID_FILE")" 2>/dev/null; then
-    pgid="$(cat "$PID_FILE")"
+  # SessionEnd フックから自動で呼ばれるので、中身が壊れた PID ファイルで無関係なグループを止めないよう検証する
+  pgid="$(cat "$PID_FILE" 2>/dev/null || true)"
+  [[ "$pgid" =~ ^[0-9]+$ ]] && ((pgid > 1)) || pgid=""
+  if [[ -n "$pgid" ]] && kill -0 -- "-$pgid" 2>/dev/null; then
     kill -TERM -- "-$pgid" 2>/dev/null || true
     for _ in $(seq 1 10); do
       kill -0 -- "-$pgid" 2>/dev/null || break
@@ -33,8 +35,10 @@ if [[ "${1:-}" == "--stop" ]]; then
       exit 1
     fi
     echo "dev server stopped"
-  else
+  elif [[ -f "$PID_FILE" ]]; then
+    echo "no dev server started by init.sh is running (removed stale $PID_FILE: process group '$(cat "$PID_FILE")' is gone or invalid)"
     rm -f "$PID_FILE"
+  else
     echo "no dev server started by init.sh is running"
   fi
   exit 0
