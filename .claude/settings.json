@@ -24,7 +24,7 @@
       "Bash(git commit *)",
       "mcp__playwright__*"
     ],
-    "ask": ["Bash(pnpm add *)", "Bash(pnpm remove *)", "Bash(git push *)"],
+    "ask": ["Bash(pnpm add *)", "Bash(pnpm remove *)"],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
