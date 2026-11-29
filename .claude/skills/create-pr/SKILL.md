@@ -41,11 +41,12 @@ allowed-tools: Bash(git log *) Bash(git diff *) Bash(git status) Bash(git branch
      - [ ] シークレット・個人情報をコードに直書きしていない
      ```
 
-3. タイトルと本文をユーザーに提示して確認を取る。
-
-4. 承認されたら `gh pr create` で登録する。
+3. ユーザーに確認を取らず、組み立てた内容でそのまま `gh pr create` を実行する（PR は作成後も GitHub 上で編集・クローズできるため。`/autopilot` の流れを止めない）。
    ```
    gh pr create --title "<タイトル>" --body "<本文>" --base main
    ```
 
-5. 作成された PR の URL をユーザーに伝える。
+4. 作成後、次をユーザーに報告する。内容に問題があれば、ユーザーは GitHub 上か `gh pr edit` で修正できる。
+   - PR の URL
+   - タイトル
+   - 本文の要約（概要と主な変更内容を数行で）
