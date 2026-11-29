@@ -53,12 +53,12 @@ allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash
 
 ## 7. PR を作成する
 
-`/create-pr` を使う。PR 本文には以下を含める。
+`/create-pr` を使う。ユーザーへの確認で止まらず、そのまま PR を作成する。PR 本文には以下を含める。
 - Issue への参照（`Closes #<n>`）
 - 受け入れ条件のチェックリスト
 - スクリーンショットや動作確認の補足（任意）
 
 ## 8. 報告する
 
-- PR の URL をユーザーに伝える。
+- PR の URL・タイトル・本文の要約をユーザーに伝える。
 - 記録すべき教訓の候補があれば、内容をユーザーに提案する（`/learn` の基準で厳選し、承認なしに記録しない）。
