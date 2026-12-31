@@ -5,7 +5,10 @@
 #   bash harness/init.sh          # install + start dev server (port 3000) + smoke test
 #   bash harness/init.sh --stop   # stop the dev server started by this script
 #   bash harness/init.sh --check  # Node が engines を満たすかだけ確認する
+#   bash harness/init.sh --deps   # Node の確認と依存のインストールだけ行う（サーバは起動しない）
 #
+# :3000 は使うときだけ起動し、使い終わったら --stop で止める（evaluator の探索的テストや手動確認のときだけ必要）。
+# E2E（pnpm test:e2e）は Playwright が :3100 を実行のたびに起動・停止するので、:3000 は要らない。
 # ハーネスはホストで実行する。Node のバージョンは .node-version（n なら `n auto`）でそろえる。
 set -euo pipefail
 
@@ -15,6 +18,18 @@ URL="http://localhost:${PORT}"
 LOG_DIR="harness/.logs"
 PID_FILE="${LOG_DIR}/dev.pid"
 mkdir -p "$LOG_DIR"
+
+# :PORT で何かが HTTP に応答しているか（500 などのエラー応答も「応答あり」とみなす）
+port_responding() {
+  [[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL" 2>/dev/null || true)" != "000" ]]
+}
+
+# PID ファイルに記録した、init.sh が起動したプロセスグループが生きているか
+own_server_alive() {
+  local pgid
+  pgid="$(cat "$PID_FILE" 2>/dev/null || true)"
+  [[ "$pgid" =~ ^[0-9]+$ ]] && ((pgid > 1)) && kill -0 -- "-$pgid" 2>/dev/null
+}
 
 if [[ "${1:-}" == "--stop" ]]; then
   # PID ファイルにはプロセスグループ ID が入っている。pnpm → next → next-server と子が続くので、
@@ -71,7 +86,16 @@ if [[ ! -d node_modules ]] || [[ pnpm-lock.yaml -nt node_modules/.modules.yaml ]
   pnpm install --frozen-lockfile
 fi
 
-if curl -fs -o /dev/null "$URL"; then
+[[ "${1:-}" == "--deps" ]] && { echo "OK: dependencies are installed (dev server not started)"; exit 0; }
+
+if port_responding; then
+  # 応答の中身（500 など）では判断しない。500 を「起動していない」と誤判定して二重に起動すると、
+  # PID ファイルが新しい（すぐ終了する）グループで上書きされ、元のサーバを --stop で止められなくなる。
+  if ! own_server_alive; then
+    echo "FAIL: $URL で init.sh が起動していないサーバが動いています（--stop では止まりません）。" >&2
+    echo "      \`lsof -nP -iTCP:${PORT} -sTCP:LISTEN\` でプロセスを確かめ、このリポジトリのものなら止めてから再実行してください。" >&2
+    exit 1
+  fi
   echo "== dev server already running at $URL"
 else
   echo "== starting dev server at $URL (log: $LOG_DIR/dev.log)"
@@ -82,6 +106,7 @@ else
   set +m
   for _ in $(seq 1 60); do
     curl -fs -o /dev/null "$URL" && break
+    own_server_alive || break # 起動に失敗して終了したら待たない
     sleep 1
   done
 fi

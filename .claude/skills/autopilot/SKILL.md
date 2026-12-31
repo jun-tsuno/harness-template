@@ -28,7 +28,7 @@ allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash
 
 ## 3. ベースラインを確認する
 
-1. `bash harness/init.sh` でサーバを起動する。
+1. `bash harness/init.sh --deps` で依存をそろえる。:3000 の dev サーバはここでは起動しない（E2E は Playwright が :3100 を実行のたびに起動・停止する。:3000 は evaluator が必要なときだけ起動し、終わったら止める）。
 2. `pnpm test:e2e` が green であることを確認する。失敗していればユーザーに報告して中断する。
 
 ## 4. テストを先に書いてから実装する
@@ -43,7 +43,7 @@ allowed-tools: Bash(gh issue view *) Bash(gh issue list *) Bash(git status) Bash
 ## 5. 検証する
 
 - `pnpm verify`（typecheck・lint・規約・unit・ハーネス）と `pnpm test:e2e` が green になること。フックを変更したら `pnpm harness:test-hooks` も実行する。
-- `evaluator` サブエージェントに、Issue・受け入れ条件・起動中のアプリを渡して確認させる。FAIL なら指摘を直して再度確認させる。evaluator を通すためにテストを弱めることは禁止。
+- `evaluator` サブエージェントに、Issue と受け入れ条件を渡して確認させる。:3000 の起動と停止は evaluator が行う。FAIL なら指摘を直して再度確認させる。evaluator を通すためにテストを弱めることは禁止。
 
 ## 6. コミットする
 

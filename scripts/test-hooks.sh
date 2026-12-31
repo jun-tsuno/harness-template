@@ -274,6 +274,33 @@ check $? "keeps the dev server on /clear"
 printf '%s' '{"reason":"resume"}' | PORT=39123 bash .claude/hooks/session-end.sh >/dev/null 2>&1
 group_alive "$pgid"
 check $? "keeps the dev server on /resume"
+
+# init.sh: 500 を返すサーバも「起動中」とみなし、二重に起動して dev.pid を上書きしない
+# 使っていないポートに、常に 500 を返すダミーの HTTP サーバを立てて確かめる。
+check_init() { if [[ "$1" == 0 ]]; then echo "ok   [init.sh] $2"; else echo "FAIL [init.sh] $2"; fail=1; fi; }
+python3 -c 'import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self): self.send_response(500); self.end_headers()
+    def log_message(self, *a): pass
+http.server.HTTPServer(("localhost", int(sys.argv[1])), H).serve_forever()' 39124 >/dev/null 2>&1 &
+http_pid=$!
+for _ in $(seq 1 30); do [[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:39124)" == 500 ]] && break; sleep 0.1; done
+
+out="$(PORT=39124 bash harness/init.sh 2>&1)"
+[[ "$(cat "$pid_file")" == "$pgid" ]] && grep -q "already running" <<<"$out"
+check_init $? "reuses its own dev server even when it returns 500 (keeps dev.pid)"
+
+echo 999999 >"$pid_file"
+out="$(PORT=39124 bash harness/init.sh 2>&1)"
+[[ $? != 0 && "$(cat "$pid_file")" == 999999 ]] && grep -q "init.sh が起動していないサーバ" <<<"$out"
+check_init $? "fails without overwriting dev.pid when another server holds the port"
+kill "$http_pid" 2>/dev/null
+
+echo "$pgid" >"$pid_file"
+out="$(PORT=39125 bash harness/init.sh --deps 2>&1)"
+[[ $? == 0 && "$(cat "$pid_file")" == "$pgid" && "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:39125)" == 000 ]] && grep -q "dev server not started" <<<"$out"
+check_init $? "--deps installs only and does not start a dev server"
+
 kill -KILL -- "-$pgid" 2>/dev/null
 rm -f "$pid_file"
 [[ "$had_pid" == yes ]] && cp "$pid_backup" "$pid_file"
