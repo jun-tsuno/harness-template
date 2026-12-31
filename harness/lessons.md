@@ -20,3 +20,9 @@
 ```
 
 ---
+
+## L001: スキーマを変えたら :3000 の dev サーバを止めてから起動し直し、ブラウザで確認する
+- type: gotcha
+- why: 起動中のサーバは DB 接続を globalThis にキャッシュしているため、新しい `migrate()` が走らず 500 になる。`bash harness/init.sh` は起動中のサーバを使い回すので、再実行しても直らない。`bash harness/init.sh --stop` で止まらないときは、`lsof -ti tcp:3000` で残った next-server を探し、作業ディレクトリがこのリポジトリであることを確かめてから止める。
+- source: issue #4 (2026-12-31)
+- status: active
