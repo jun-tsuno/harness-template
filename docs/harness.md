@@ -140,9 +140,13 @@
 
 | スキル | 用途 |
 |---|---|
+| `/autopilot <Issue URL>` | Issue を読む → ブランチ作成 → ベースライン確認 → テストを先に書く → 実装 → 検証 → `/commit` → `/create-pr` までを一気通貫で行う |
 | `/implement <#issue \| 依頼>` | 理解 → 受け入れ条件 → ベースライン確認 → テストを先に書く → 実装 → 検証 → evaluator → commit → `/learn` |
 | `/learn <ルール>` | 教訓の追記・更新・廃止 |
 | `/verify` | すべてのチェックを実行して報告する |
+| `/commit <メッセージ>` | 形式（`<prefix>/<説明>`）を確認してコミットする。lefthook がシークレットとメッセージ形式を検査する |
+| `/create-issue <依頼>` | feature / bug を判断し、テンプレートに沿って GitHub Issue を作成する |
+| `/create-pr` | コミット履歴からテンプレートを埋めて GitHub PR を作成する |
 | `/review-pr <PR番号 \| URL> [--post]` | 差分・受け入れ条件・規約・教訓に照らして PR をレビューし、重大度順の指摘と判定を返す |
 
 ### 検証スクリプト
