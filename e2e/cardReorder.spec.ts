@@ -154,3 +154,24 @@ test("ドラッグをキャンセルするとプレースホルダーが消え�
   await gotoBoard(page);
   await expect.poll(() => orderOf(column(page, "To Do"), [a, b, c])).toEqual([a, b, c]);
 });
+
+test("並べ替えの保存に失敗するとエラーが表示され、順序が元に戻る (#2)", async ({
+  page,
+  context,
+}) => {
+  const [a, b, c] = await addThreeCards(page);
+  const todo = column(page, "To Do");
+
+  // 別のタブでカード C を削除し、元のタブには古い表示が残っている状態にする
+  const other = await context.newPage();
+  await gotoBoard(other);
+  await card(column(other, "To Do"), c).getByRole("button", { name: "削除", exact: true }).click();
+  await expect(card(other, c)).toHaveCount(0);
+  await other.close();
+
+  await dragOver(page, card(todo, c), card(todo, a));
+  await page.mouse.up();
+
+  await expect(todo.getByRole("alert")).toHaveText("カードが見つかりません");
+  await expect.poll(() => orderOf(todo, [a, b, c])).toEqual([a, b, c]);
+});

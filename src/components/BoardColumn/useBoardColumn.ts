@@ -36,6 +36,8 @@ type UseBoardColumnResult = {
   draggingCardId: number | null;
   /** プレースホルダーを表示する位置（カード一覧での挿入位置） */
   dropIndex: number | null;
+  /** 直近の並べ替えの保存に失敗したときのメッセージ */
+  reorderError: string | null;
   /** カードをドラッグ可能にする属性を返す */
   cardDragProps: (cardId: number) => CardDragProps;
   /** カードの li に渡す、ドロップ位置を決める属性を返す */
@@ -53,6 +55,7 @@ export function useBoardColumn(cards: Card[]): UseBoardColumnResult {
   const [mode, setMode] = useState<ColumnMode>("view");
   const [draggingCardId, setDraggingCardId] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [reorderError, setReorderError] = useState<string | null>(null);
   const [optimisticCards, applyOrder] = useOptimistic(cards, (state, order: number[]) =>
     order.flatMap((id) => state.filter((card) => card.id === id)),
   );
@@ -86,7 +89,9 @@ export function useBoardColumn(cards: Card[]): UseBoardColumnResult {
     formData.set("beforeCardId", beforeCardId === null ? "" : String(beforeCardId));
     startTransition(async () => {
       applyOrder(reorderIds(ids, movingId, beforeCardId));
-      await reorderCardAction(formData);
+      // 失敗した場合、トランジションの終了とともに並び順は元に戻るので、理由だけを表示する
+      const result = await reorderCardAction(formData);
+      setReorderError(result.error);
     });
   };
 
@@ -98,12 +103,14 @@ export function useBoardColumn(cards: Card[]): UseBoardColumnResult {
     cards: optimisticCards,
     draggingCardId,
     dropIndex,
+    reorderError,
     cardDragProps: (cardId) => ({
       draggable: true,
       onDragStart: (event) => {
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", String(cardId));
         setDraggingCardId(cardId);
+        setReorderError(null);
       },
       onDragEnd: endDrag,
     }),

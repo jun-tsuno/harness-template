@@ -31,6 +31,7 @@ export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardCo
     cards,
     draggingCardId,
     dropIndex,
+    reorderError,
     cardDragProps,
     cardDropProps,
     placeholderProps,
@@ -71,6 +72,11 @@ export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardCo
       )}
       {mode === "confirmingDelete" && (
         <ColumnDeleteConfirm column={column} cardCount={totalCardCount} onCancel={backToView} />
+      )}
+      {reorderError && (
+        <p role="alert" className="mt-2 text-xs text-red-700">
+          {reorderError}
+        </p>
       )}
       <ul className="my-3 flex min-h-4 flex-col gap-2" {...listProps}>
         {cards.flatMap((card, index) => [

@@ -83,14 +83,21 @@ export async function moveCardAction(formData: FormData): Promise<void> {
 }
 
 /**
- * カードを同じ列内で並べ替える Server Action。不正な入力は無視する。
+ * カードを同じ列内で並べ替える Server Action。失敗しても例外を投げず、ユーザー向けメッセージを返す。
  */
-export async function reorderCardAction(formData: FormData): Promise<void> {
+export async function reorderCardAction(formData: FormData): Promise<FormState> {
   const id = parseId(formData.get("id"));
   const beforeCardId = parseOptionalId(formData.get("beforeCardId"));
-  if (id === null || beforeCardId === undefined) return;
-  reorderCard(getDb(), id, beforeCardId);
+  if (id === null || beforeCardId === undefined) return { error: "並べ替えの指定が不正です" };
+
+  try {
+    if (!reorderCard(getDb(), id, beforeCardId)) return { error: "カードが見つかりません" };
+  } catch (error) {
+    console.error("reorderCardAction failed", error);
+    return { error: "カードを並べ替えられませんでした" };
+  }
   revalidatePath("/");
+  return { error: null };
 }
 
 /**
