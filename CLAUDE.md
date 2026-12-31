@@ -16,7 +16,7 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 
 | コマンド | 内容 |
 |---|---|
-| `bash harness/init.sh` | 依存インストール＋:3000 で dev サーバ起動＋スモークテスト |
+| `bash harness/init.sh` | 依存インストール＋:3000 で dev サーバ起動＋スモークテスト。使い終わったら `--stop` で止める（`--deps` は依存だけ） |
 | `pnpm verify` | typecheck + lint + 規約チェック + Vitest + ハーネスチェック |
 | `pnpm test:e2e` | Playwright E2E（:3100、毎回まっさらな `data/e2e.db`） |
 | `pnpm format` | biome の format と安全な修正（Markdown は対象外） |
