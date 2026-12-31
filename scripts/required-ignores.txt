@@ -1,0 +1,24 @@
+# リポジトリの .gitignore で必ず除外されていなければならないパス（1行1パス。# で始まる行と空行は無視）
+# 利用元: scripts/check-gitignore.sh（lefthook pre-commit）
+# ディレクトリはその中のファイル名で書く（例: harness/.logs/dev.log）。
+
+# 環境変数・シークレット
+.env
+.env.local
+.env.development.local
+.env.production
+.env.production.local
+
+# 個人用の設定
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ローカルのデータ・ログ
+data/kanban.db
+data/kanban.db-wal
+data/e2e.db
+harness/.logs/dev.log
+
+# OS が生成するファイル
+.DS_Store
+src/.DS_Store
