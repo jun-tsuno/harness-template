@@ -19,7 +19,8 @@ pnpm install
 ```
 
 ```bash
-bash harness/init.sh   # 依存確認 → dev サーバ起動 (http://localhost:3000) → スモークテスト
+bash harness/init.sh          # 依存確認 → dev サーバ起動 (http://localhost:3000) → スモークテスト
+bash harness/init.sh --stop   # 使い終わったら止める
 ```
 
 ブラウザでは `http://localhost:3000` を開きます（`127.0.0.1` だと Next.js 16 が開発用リソースをブロックし、ハイドレーションされません）。
