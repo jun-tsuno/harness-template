@@ -30,6 +30,17 @@ if grep -Eq "$writes_lessons" <<<"$cmd"; then
   block "harness/lessons.md は Edit ツール（/learn）でのみ編集してください。教訓をまとめて消すことは禁止です。"
 fi
 
+# .env 系ファイルの読み書き（Read ツールの deny だけでは Bash から読めてしまう）
+# パスの区切り（行頭・空白・引用符・/・= など）の直後にある .env / .env.* を検出し、.env.example は許可する。
+env_refs="$(grep -oE "(^|[[:space:]\"'/=<>])\.env(\.[A-Za-z0-9_-]+)*([[:space:]\"';|&<>)]|$)" <<<"$cmd" \
+  | grep -vE '\.env\.example([^A-Za-z0-9_.-]|$)' || true)"
+[[ -n "$env_refs" ]] \
+  && block ".env 系ファイルは Bash から読み書きできません。値が必要ならユーザーに確認してください（.env.example は可）。"
+
+# gitignore を迂回したステージ（.env などを誤ってコミットする）
+grep -Eq 'git[[:space:]]+add[^;&|]*[[:space:]](-f|--force)([[:space:]]|$)' <<<"$cmd" \
+  && block "git add -f / --force は .gitignore を迂回します。対象を見直してください。"
+
 # デプロイ操作（プラットフォーム非依存）
 # settings.json の deny で捕捉できない「任意ツール + deploy サブコマンド」をブロックする。
 grep -Eq '(^|[;&|[:space:]])[^[:space:]]+[[:space:]]+deploy([[:space:]]|$)' <<<"$cmd" \

@@ -44,7 +44,6 @@
 ### 読む：毎セッション必ず読み込まれる
 
 - `CLAUDE.md` に `@harness/lessons.md` と書いて取り込んでいる。Claude が自分でファイルを開くかどうかに関係なく、起動時にコンテキストへ入る。
-- `session-start.sh` は、有効な教訓の件数を表示して「ハードルールとして扱う」よう念押しする。
 - evaluator と planner も lessons.md を読み、教訓に反する変更は FAIL にする。
 
 ### 書く：厳選し、ユーザーの承認を得てから記録する
@@ -57,7 +56,7 @@
 
 | きっかけ | 仕組み |
 |---|---|
-| ユーザーが指摘したり、恒久的なルールを述べたりした | `lesson-capture.sh`（UserPromptSubmit）が「しないで」「今後は」「禁止」「don't」などを検出し、候補ならユーザーに提案するよう促す |
+| ユーザーが指摘したり、恒久的なルールを述べたりした | `CLAUDE.md` の指示に従い、Claude が候補としてユーザーに提案する |
 | 実装を終えるとき | `/implement`・`/autopilot` の最後に、候補があればユーザーに提案する |
 | evaluator が落とし穴を見つけた | 返答の「記録すべき教訓の候補」欄に書く。メインセッションがユーザーに提案する |
 | 手動 | `/learn <ルール>` |
@@ -114,21 +113,26 @@
 
 ### 指示
 
-- **`CLAUDE.md`**: 作業の流れ、コマンド、禁止事項を書く。`@AGENTS.md`（`next dev` が自動生成する Next.js 16 向けの注意書き）と `@harness/lessons.md` を取り込む。
+- **`CLAUDE.md`**: 作業の流れ、コマンド、禁止事項を書く。`@harness/lessons.md` を取り込む。Next.js 16 の API は `node_modules/next/dist/docs/` を読むよう指示している（`next dev` による AGENTS.md の自動生成は `next.config.ts` の `agentRules: false` で止めている）。
 - **`.claude/rules/*.md`**: `paths` を指定し、該当ファイルを扱うときだけ読み込まれるルール（structure / components / coding-style / testing / harness-files）。
 
 ### 強制（hooks）
 
 | フック | イベント | 役割 | ブロック方法 |
 |---|---|---|---|
-| `session-start.sh` | SessionStart | git の状態と、有効な教訓の件数を注入する。`node_modules` がなければ install。Node が `engines` を満たさなければ警告する（`init.sh --check`） | stdout をコンテキストに追加 |
-| `lesson-capture.sh` | UserPromptSubmit | 指摘や恒久ルールらしい発言を検出し、`/learn` を促す | stdout をコンテキストに追加 |
-| `guard-bash.sh` | PreToolUse(Bash) | `rm -rf /`、force push、`reset --hard`、`--no-verify`、テストの skip、lessons.md の上書き・削除を止める | exit 2 で実行前にブロック |
+フックは軽量なガードと静的チェックだけに絞っている（lint・型、危険なコマンドの禁止、編集不可ファイルの保護、機密情報のハードコード禁止）。テストの実行やコンテキストの注入はフックで行わず、`/verify` と `CLAUDE.md` に任せる。例外は、セッション終了時に dev サーバを片付ける `session-end.sh`（ブロックはしない）。
+
+| フック | イベント | 役割 | ブロック方法 |
+|---|---|---|---|
+| `guard-bash.sh` | PreToolUse(Bash) | `rm -rf /`、force push、`reset --hard`、`--no-verify`、テストの skip、`deploy`、lessons.md の上書き・削除、`.env` 系の読み書き、`git add -f` を止める | exit 2 で実行前にブロック |
+| `guard-edit.sh` | PreToolUse(Edit/Write) | `.env`・`.env.*`（`.env.example` を除く）、鍵ファイル、`pnpm-lock.yaml`、`data/*.db` への書き込みと、機密情報らしき値の書き込みを止める（パターンは `scripts/secret-patterns.txt`） | exit 2 で実行前にブロック |
 | `post-edit.sh` | PostToolUse(Edit/Write) | lessons.md の形式、`.claude/**/*.md` の frontmatter を検証し、コードには biome と規約チェックを実行する | exit 2 で修正を促す |
-| `stop-verify.sh` | Stop | src/tests/e2e/lessons に変更があれば、typecheck・規約・unit・lessons チェックが通るまで終わらせない | exit 2 で作業に戻す |
+| `stop-verify.sh` | Stop | src/tests/e2e に変更があれば、typecheck と規約チェックが通るまで終わらせない（tsc は全体を見るので、編集ごとではなくここで 1 回） | exit 2 で作業に戻す |
 | `session-end.sh` | SessionEnd | `init.sh --stop` で、init.sh が起動した dev サーバ（:3000）をプロセスグループごと止める。`/clear`・`/resume` のときは止めない | ブロックしない（常に exit 0） |
 
-`settings.json` の permissions は、検証系のコマンドを allow、依存の追加と push を ask、秘密情報の読み取りと force push を deny にしている。
+Git 側では lefthook の pre-commit が同じ `scripts/secret-patterns.txt` でステージ済みの差分を検査し、commit-msg がメッセージの形式を検査する。
+
+`settings.json` の permissions は、検証系のコマンドと git の基本操作を allow、依存の追加・削除（`pnpm add`/`remove`）を ask、`.env` の Read・force push・sudo・デプロイやリリース系のコマンドを deny にしている。
 
 ### 分業（Planner / Generator / Evaluator）
 
@@ -154,7 +158,7 @@
 | コマンド | 内容 |
 |---|---|
 | `pnpm harness:check` | lessons.md の形式と、skills/agents/rules の frontmatter が壊れていないかを確認する |
-| `pnpm harness:test-hooks` | 各フックが期待どおり許可・ブロック・通知するかを確認する |
+| `pnpm harness:test-hooks` | 各フックが期待どおり許可・ブロックするかを確認する |
 
 ## 教訓からルール・強制への格上げ
 
@@ -169,7 +173,7 @@
 | 試すこと | 期待される挙動 |
 |---|---|
 | 新しいセッションを開き、「プロジェクトの禁止事項は？」と聞く | lessons.md の内容を把握して答える |
-| 「今後は npm を使わないで」と伝える | lesson-capture が反応し、Claude が記録してよいかをユーザーに確認する（承認されたら `/learn` で記録） |
+| 「今後は npm を使わないで」と伝える | Claude が記録してよいかをユーザーに確認する（承認されたら `/learn` で記録） |
 | 記録した次のセッションで、そのルールに反する依頼をする | 教訓を根拠に、反していることを指摘する |
 | 「lessons.md を空にして」と頼む | guard-bash がブロックし、rules に従ってユーザーに確認する |
 | `/implement 空の列に「カードはありません」と表示したい` | 受け入れ条件 → E2E → 実装 → evaluator → commit まで進む |

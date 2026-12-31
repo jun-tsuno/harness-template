@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Stop: 壊れた状態のままターンを終えさせない。
-# src / tests / e2e / harness/lessons.md に未コミットの変更があれば、
-# 型チェック・規約チェック・単体テスト・記憶ファイルチェックを実行する。
+# Stop: 型エラーや規約違反を残したままターンを終えさせない。
+# src / tests / e2e に未コミットの変更があれば、型チェックと規約チェックだけを実行する。
+# tsc はプロジェクト全体を見るので、編集のたびではなくターンの終わりに 1 回だけ実行する。
+# テスト（Vitest・E2E）は重いのでフックでは実行せず、/verify に任せる。
 # exit 2 で失敗内容を Claude に返し、作業を続けさせる。
 set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
@@ -10,7 +11,7 @@ input="$(cat)"
 # 無限ループ防止: このフックで一度差し戻した直後なら終了を許可する
 [[ "$(jq -r '.stop_hook_active // false' <<<"$input")" == "true" ]] && exit 0
 
-changed="$(git status --porcelain -- src tests e2e harness/lessons.md 2>/dev/null)"
+changed="$(git status --porcelain -- src tests e2e 2>/dev/null)"
 [[ -z "$changed" ]] && exit 0
 
 run() {
@@ -23,6 +24,4 @@ run() {
 }
 run "pnpm typecheck" pnpm -s typecheck
 run "規約チェック (pnpm lint:conventions)" node scripts/check-conventions.mjs
-run "単体テスト (pnpm test)" pnpm -s test
-run "記憶ファイルチェック" node scripts/check-lessons.mjs
 exit 0
