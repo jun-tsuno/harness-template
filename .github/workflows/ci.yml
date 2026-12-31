@@ -1,6 +1,8 @@
 # PR と main への push で、静的検査・単体テスト・ビルド・シークレットと .gitignore の検査を実行する。
 # lefthook と pnpm verify はローカルでしか動かないので、それをすり抜けた変更をここで検出する。
 # E2E とフックのセルフテストは対象外（Issue #27）。
+#   checks:  依存をインストールして、型・リント・規約・単体テスト・ハーネス整合性・ビルドを検査する
+#   hygiene: git と bash だけで、シークレットと .gitignore を検査する。依存のインストールが失敗しても必ず実行されるよう分けている
 name: CI
 
 on:
@@ -29,8 +31,6 @@ jobs:
       - name: チェックアウト
         uses: actions/checkout@v7
         with:
-          # シークレット検査でコミット範囲の差分を取るため、履歴をすべて取得する
-          fetch-depth: 0
           persist-credentials: false
 
       - name: pnpm のセットアップ
@@ -72,8 +72,19 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm build
 
+  hygiene:
+    name: リポジトリ衛生
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v7
+        with:
+          # シークレット検査でコミット範囲の差分を取るため、履歴をすべて取得する
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: シークレット検査
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
@@ -92,6 +103,7 @@ jobs:
           echo "検査する範囲: $range"
           bash scripts/check-secrets.sh "$range"
 
+      # シークレット検査が失敗しても実行し、両方の結果を確認できるようにする
       - name: .gitignore 検査
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: bash scripts/check-gitignore.sh
