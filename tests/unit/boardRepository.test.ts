@@ -10,6 +10,7 @@ import {
   migrate,
   moveCard,
   renameColumn,
+  reorderCard,
   seedDefaultColumns,
   updateCard,
 } from "@/lib/boardRepository";
@@ -151,5 +152,36 @@ describe("deleteColumn", () => {
     deleteColumn(db, columnId(1));
     const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
     expect(moveCard(db, card.id, "right")?.columnId).toBe(columnId(1));
+  });
+});
+
+describe("reorderCard", () => {
+  /** 列内のカードのタイトルを表示順で返す */
+  function titlesOf(index: number): string[] {
+    return getBoard(db)[index]?.cards.map((c) => c.title) ?? [];
+  }
+
+  it("同じ列内で指定したカードの直前へ移動し、リロード相当の再取得でも順序が保たれる", () => {
+    const [a, , c] = ["A", "B", "C"].map((title) =>
+      createCard(db, { columnId: columnId(0), title, description: "" }),
+    );
+    if (!a || !c) throw new Error("カードを作成できませんでした");
+    reorderCard(db, c.id, a.id);
+    expect(titlesOf(0)).toEqual(["C", "A", "B"]);
+    reorderCard(db, c.id, null);
+    expect(titlesOf(0)).toEqual(["A", "B", "C"]);
+  });
+
+  it("別の列のカードを移動先に指定しても何もしない", () => {
+    const a = createCard(db, { columnId: columnId(0), title: "A", description: "" });
+    createCard(db, { columnId: columnId(0), title: "B", description: "" });
+    const other = createCard(db, { columnId: columnId(1), title: "X", description: "" });
+    reorderCard(db, a.id, other.id);
+    expect(titlesOf(0)).toEqual(["A", "B"]);
+    expect(titlesOf(1)).toEqual(["X"]);
+  });
+
+  it("存在しないカードは null を返す", () => {
+    expect(reorderCard(db, 999, null)).toBeNull();
   });
 });

@@ -1,10 +1,21 @@
 "use client";
 
+import type { DragEvent } from "react";
 import { deleteCardAction, moveCardAction } from "@/app/actions";
 import { Button } from "@/components/Button/Button";
 import { CardEditForm } from "@/components/CardEditForm/CardEditForm";
 import type { Card } from "@/lib/types";
 import { useCardItem } from "./useCardItem";
+
+/** カードをドラッグ可能にするために要素へ渡す属性 */
+export type CardDragProps = {
+  /** ドラッグ可能か */
+  draggable: true;
+  /** ドラッグ開始時の処理 */
+  onDragStart: (event: DragEvent<HTMLElement>) => void;
+  /** ドラッグ終了時（ドロップ・キャンセルとも）の処理 */
+  onDragEnd: () => void;
+};
 
 type CardItemProps = {
   /** 表示するカード */
@@ -13,15 +24,14 @@ type CardItemProps = {
   canMoveLeft: boolean;
   /** 右の列へ移動できるか */
   canMoveRight: boolean;
+  /** 列内で並べ替えるためのドラッグ用の属性（編集中は使わない） */
+  dragProps?: CardDragProps;
 };
 
 /**
- * カード1枚を表示する。編集・移動・削除の操作を持ち、モード管理は `useCardItem` が行う。
- * @param props.card 表示するカード
- * @param props.canMoveLeft 左の列へ移動できるか
- * @param props.canMoveRight 右の列へ移動できるか
+ * カード1枚を表示する。編集・移動・削除の操作とドラッグでの並べ替えを持ち、モード管理は `useCardItem` が行う。
  */
-export function CardItem({ card, canMoveLeft, canMoveRight }: CardItemProps) {
+export function CardItem({ card, canMoveLeft, canMoveRight, dragProps }: CardItemProps) {
   const { editing, startEditing, cancelEditing, state, formAction, pending } = useCardItem();
 
   if (editing) {
@@ -38,9 +48,10 @@ export function CardItem({ card, canMoveLeft, canMoveRight }: CardItemProps) {
 
   return (
     <article
-      className="rounded-md border border-slate-300 bg-white p-2"
+      className="cursor-grab rounded-md border border-slate-300 bg-white p-2 active:cursor-grabbing"
       aria-label={card.title}
       data-testid="card"
+      {...dragProps}
     >
       <h3 className="mb-1 text-sm font-semibold">{card.title}</h3>
       {card.description && (

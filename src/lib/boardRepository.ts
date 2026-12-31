@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { reorderIds } from "./cardOrder";
 import type { Card, Column, MoveDirection } from "./types";
 
 /** 初期作成する列のタイトル（左から順） */
@@ -172,6 +173,38 @@ export function moveCard(db: DatabaseSync, id: number, direction: MoveDirection)
     nextPosition(db, target.id),
     id,
   );
+  return getCard(db, id);
+}
+
+/**
+ * カードを同じ列内で `beforeCardId` の直前（`null` なら末尾）へ移動し、列内の position を詰め直す。別の列のカードを指定した場合は何もしない。
+ */
+export function reorderCard(
+  db: DatabaseSync,
+  id: number,
+  beforeCardId: number | null,
+): Card | null {
+  const card = getCard(db, id);
+  if (!card) return null;
+
+  const ids = (
+    db
+      .prepare("SELECT id FROM cards WHERE column_id = ? ORDER BY position, id")
+      .all(card.columnId) as { id: number }[]
+  ).map((row) => row.id);
+  if (beforeCardId !== null && !ids.includes(beforeCardId)) return card;
+
+  const update = db.prepare("UPDATE cards SET position = ? WHERE id = ?");
+  db.exec("BEGIN");
+  try {
+    reorderIds(ids, id, beforeCardId).forEach((cardId, index) => {
+      update.run(index, cardId);
+    });
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
   return getCard(db, id);
 }
 

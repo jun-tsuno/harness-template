@@ -60,3 +60,11 @@ export function parseColumnTitle(raw: unknown): ValidationResult<string> {
   }
   return { ok: true, value: title };
 }
+
+/**
+ * 省略可能な ID を取り出す。空文字や未指定は `null`（指定なし）、不正な値は `undefined` を返す。
+ */
+export function parseOptionalId(raw: unknown): number | null | undefined {
+  if (raw === null || raw === "") return null;
+  return parseId(raw) ?? undefined;
+}

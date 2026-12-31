@@ -6,6 +6,7 @@ import {
   parseCardInput,
   parseColumnTitle,
   parseId,
+  parseOptionalId,
 } from "@/lib/validation";
 
 describe("parseCardInput", () => {
@@ -57,5 +58,18 @@ describe("parseColumnTitle", () => {
   it("文字数の上限ちょうどは受け付け、超えると拒否する", () => {
     expect(parseColumnTitle("a".repeat(COLUMN_TITLE_MAX)).ok).toBe(true);
     expect(parseColumnTitle("a".repeat(COLUMN_TITLE_MAX + 1)).ok).toBe(false);
+  });
+});
+
+describe("parseOptionalId", () => {
+  it("空文字や未指定は null を返す", () => {
+    expect(parseOptionalId("")).toBeNull();
+    expect(parseOptionalId(null)).toBeNull();
+  });
+
+  it("正の整数は数値を、不正な値は undefined を返す", () => {
+    expect(parseOptionalId("3")).toBe(3);
+    expect(parseOptionalId("abc")).toBeUndefined();
+    expect(parseOptionalId("-1")).toBeUndefined();
   });
 });
