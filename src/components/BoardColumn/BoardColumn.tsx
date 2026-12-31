@@ -20,10 +20,31 @@ type BoardColumnProps = {
 };
 
 /**
- * 1つの列（見出し・件数・列の操作・カード一覧・追加フォーム）を表示する。モード管理は `useBoardColumn` が行う。
+ * 1つの列（見出し・件数・列の操作・カード一覧・追加フォーム）を表示する。モード管理と列内のドラッグ&ドロップによる並べ替えは `useBoardColumn` が行う。
  */
 export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardColumnProps) {
-  const { mode, startRenaming, startDeleting, backToView } = useBoardColumn();
+  const {
+    mode,
+    startRenaming,
+    startDeleting,
+    backToView,
+    cards,
+    draggingCardId,
+    dropIndex,
+    reorderError,
+    cardDragProps,
+    cardDropProps,
+    placeholderProps,
+    listProps,
+  } = useBoardColumn(column.cards);
+  const placeholder = (
+    <li
+      key="drop-placeholder"
+      aria-label="カードのドロップ先"
+      className="h-12 rounded-md border-2 border-dashed border-slate-400 bg-slate-100"
+      {...placeholderProps}
+    />
+  );
 
   return (
     <section
@@ -52,12 +73,28 @@ export function BoardColumn({ column, totalCardCount, isFirst, isLast }: BoardCo
       {mode === "confirmingDelete" && (
         <ColumnDeleteConfirm column={column} cardCount={totalCardCount} onCancel={backToView} />
       )}
-      <ul className="my-3 flex flex-col gap-2">
-        {column.cards.map((card) => (
-          <li key={card.id}>
-            <CardItem card={card} canMoveLeft={!isFirst} canMoveRight={!isLast} />
-          </li>
-        ))}
+      {reorderError && (
+        <p role="alert" className="mt-2 text-xs text-red-700">
+          {reorderError}
+        </p>
+      )}
+      <ul className="my-3 flex min-h-4 flex-col gap-2" {...listProps}>
+        {cards.flatMap((card, index) => [
+          dropIndex === index && placeholder,
+          <li
+            key={card.id}
+            className={draggingCardId === card.id ? "opacity-40" : undefined}
+            {...cardDropProps(index)}
+          >
+            <CardItem
+              card={card}
+              canMoveLeft={!isFirst}
+              canMoveRight={!isLast}
+              dragProps={cardDragProps(card.id)}
+            />
+          </li>,
+        ])}
+        {dropIndex === cards.length && placeholder}
       </ul>
       <AddCardForm columnId={column.id} columnTitle={column.title} />
     </section>

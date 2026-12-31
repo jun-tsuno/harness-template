@@ -8,10 +8,11 @@ import {
   deleteColumn,
   moveCard,
   renameColumn,
+  reorderCard,
   updateCard,
 } from "@/lib/boardRepository";
 import { getDb } from "@/lib/db";
-import { parseCardInput, parseColumnTitle, parseId } from "@/lib/validation";
+import { parseCardInput, parseColumnTitle, parseId, parseOptionalId } from "@/lib/validation";
 
 /** フォーム送信の結果。`error` が `null` なら成功。 */
 export type FormState = { error: string | null };
@@ -79,6 +80,24 @@ export async function moveCardAction(formData: FormData): Promise<void> {
   if (id === null || (direction !== "left" && direction !== "right")) return;
   moveCard(getDb(), id, direction);
   revalidatePath("/");
+}
+
+/**
+ * カードを同じ列内で並べ替える Server Action。失敗しても例外を投げず、ユーザー向けメッセージを返す。
+ */
+export async function reorderCardAction(formData: FormData): Promise<FormState> {
+  const id = parseId(formData.get("id"));
+  const beforeCardId = parseOptionalId(formData.get("beforeCardId"));
+  if (id === null || beforeCardId === undefined) return { error: "並べ替えの指定が不正です" };
+
+  try {
+    if (!reorderCard(getDb(), id, beforeCardId)) return { error: "カードが見つかりません" };
+  } catch (error) {
+    console.error("reorderCardAction failed", error);
+    return { error: "カードを並べ替えられませんでした" };
+  }
+  revalidatePath("/");
+  return { error: null };
 }
 
 /**
