@@ -164,6 +164,37 @@ git -C "$gi_dir" add -f .env
 expect_gi 1 "rejects a force-added .env"
 rm -rf "$gi_dir"
 
+# check-secrets.sh: 一時リポジトリで、ステージ済みの変更とコミット範囲（CI で使う）の両方を検査できるか確かめる
+# このファイル自体が検出されないよう、シークレットらしき値は実行時に組み立てる。
+sc_dir="$(mktemp -d)"
+mkdir -p "$sc_dir/scripts"
+cp scripts/check-secrets.sh scripts/secret-patterns.txt "$sc_dir/scripts/"
+sc_git() { git -C "$sc_dir" -c user.name=t -c user.email=t@example.com "$@"; }
+expect_sc() { # expect_sc <exit-code> <label> [範囲]
+  local want="$1" label="$2" got
+  shift 2
+  (cd "$sc_dir" && bash scripts/check-secrets.sh "$@" >/dev/null 2>&1)
+  got=$?
+  if [[ "$got" == "$want" ]]; then echo "ok   [check-secrets.sh] $label"; else echo "FAIL [check-secrets.sh] $label (exit $got, want $want)"; fail=1; fi
+}
+fake_token="ghp_$(printf 'a%.0s' {1..36})"
+sc_git init -q -b main
+sc_git add scripts
+sc_git commit -qm base
+echo 'const x = 1;' >"$sc_dir/ok.ts"
+sc_git add ok.ts
+expect_sc 0 "accepts a staged change without secrets"
+sc_git commit -qm ok
+echo "const t = \"$fake_token\";" >"$sc_dir/leak.ts"
+sc_git add leak.ts
+expect_sc 1 "rejects a staged secret"
+sc_git commit -qm leak
+expect_sc 0 "ignores committed changes when nothing is staged"
+expect_sc 1 "rejects a secret in the commit range" HEAD~2..HEAD
+expect_sc 0 "accepts a commit range without secrets" HEAD~2..HEAD~1
+expect_sc 2 "rejects an unknown commit range" no-such-ref..HEAD
+rm -rf "$sc_dir"
+
 # harness/init.sh: Node が engines（>=22.13）を満たさなければ、dev サーバを起動せずに失敗する
 # 偽の node を PATH 先頭に置き、ホストの Node に依存せず確認する。
 stub_dir="$(mktemp -d)"
