@@ -18,20 +18,7 @@ expect() { # expect <exit-code> <hook> <json> <label>
   fi
 }
 
-expect_output() { # expect_output <yes|no> <hook> <json> <label>: does the hook print anything?
-  local want="$1" hook="$2" json="$3" label="$4" out got
-  out="$(printf '%s' "$json" | bash ".claude/hooks/$hook" 2>/dev/null)"
-  [[ -n "$out" ]] && got=yes || got=no
-  if [[ "$got" == "$want" ]]; then
-    echo "ok   [$hook] $label"
-  else
-    echo "FAIL [$hook] $label (output: $got, want $want)"
-    fail=1
-  fi
-}
-
 bash_payload() { jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}'; }
-prompt_payload() { jq -nc --arg p "$1" '{prompt:$p}'; }
 
 # guard-bash.sh: allowed
 expect 0 guard-bash.sh "$(bash_payload 'pnpm test')" "allows pnpm test"
@@ -50,11 +37,34 @@ expect 2 guard-bash.sh "$(bash_payload 'echo "" > harness/lessons.md')" "blocks 
 expect 2 guard-bash.sh "$(bash_payload "sed -i '/L001/d' harness/lessons.md")" "blocks sed on lessons"
 expect 2 guard-bash.sh "$(bash_payload 'git rm harness/lessons.md')" "blocks deleting lessons"
 expect 2 guard-bash.sh "$(bash_payload 'pnpm test -- --passWithNoTests')" "blocks --passWithNoTests"
+# guard-bash.sh: .env の読み書きと gitignore の迂回
+expect 2 guard-bash.sh "$(bash_payload 'cat .env')" "blocks reading .env"
+expect 2 guard-bash.sh "$(bash_payload 'cat ./.env.local')" "blocks reading .env.local"
+expect 2 guard-bash.sh "$(bash_payload 'echo FOO=1 >> .env')" "blocks writing .env"
+expect 2 guard-bash.sh "$(bash_payload 'cp .env.local /tmp/x')" "blocks copying .env.local"
+expect 2 guard-bash.sh "$(bash_payload 'git add -f .env')" "blocks git add -f"
+expect 0 guard-bash.sh "$(bash_payload 'cat .env.example')" "allows reading .env.example"
+expect 0 guard-bash.sh "$(bash_payload 'grep -rn process.env src')" "allows grepping process.env"
+expect 0 guard-bash.sh "$(bash_payload 'git add src/app/page.tsx')" "allows normal git add"
 
-# lesson-capture.sh: reminds on corrections / standing rules only
-expect_output yes lesson-capture.sh "$(prompt_payload '今後は main に直接コミットしないで')" "reminds on a Japanese standing rule"
-expect_output yes lesson-capture.sh "$(prompt_payload "Don't use npm here")" "reminds on an English prohibition"
-expect_output no lesson-capture.sh "$(prompt_payload 'カードに期限を設定できるようにして')" "stays quiet on a normal request"
+# guard-edit.sh: 編集不可ファイル
+edit_to() { jq -nc --arg f "$PWD/$1" --arg s "${2:-x}" '{tool_name:"Edit",tool_input:{file_path:$f,old_string:"a",new_string:$s}}'; }
+write_to() { jq -nc --arg f "$PWD/$1" --arg c "$2" '{tool_name:"Write",tool_input:{file_path:$f,content:$c}}'; }
+expect 2 guard-edit.sh "$(write_to .env 'FOO=1')" "blocks writing .env"
+expect 2 guard-edit.sh "$(edit_to .env.local)" "blocks editing .env.local"
+expect 2 guard-edit.sh "$(write_to certs/server.pem 'x')" "blocks writing a key file"
+expect 2 guard-edit.sh "$(edit_to pnpm-lock.yaml)" "blocks editing pnpm-lock.yaml"
+expect 2 guard-edit.sh "$(write_to data/kanban.db 'x')" "blocks writing a DB file"
+expect 0 guard-edit.sh "$(write_to .env.example 'API_KEY=')" "allows writing .env.example"
+expect 0 guard-edit.sh "$(edit_to src/app/page.tsx 'const x = 1;')" "allows a normal edit"
+# guard-edit.sh: 機密情報のハードコード（このファイル自体が検出されないよう、値は実行時に組み立てる）
+fake_sk="sk-$(printf 'a%.0s' {1..24})"
+fake_aws="AKIA$(printf 'A%.0s' {1..16})"
+quote='"'
+expect 2 guard-edit.sh "$(write_to src/lib/x.ts "const token = ${quote}${fake_sk}${quote};")" "blocks a hard-coded sk- key on Write"
+expect 2 guard-edit.sh "$(edit_to src/lib/x.ts "const id = ${quote}${fake_aws}${quote};")" "blocks a hard-coded AWS key on Edit"
+expect 2 guard-edit.sh "$(edit_to src/lib/x.ts "const apiKey = ${quote}abcdefgh1234${quote};")" "blocks a hard-coded apiKey literal"
+expect 0 guard-edit.sh "$(edit_to src/lib/x.ts 'const apiKey = process.env.API_KEY;')" "allows reading from process.env"
 
 # post-edit.sh: lessons format (work on a temp copy, then restore)
 backup="$(mktemp)"
@@ -119,16 +129,6 @@ expect 2 stop-verify.sh '{}' "blocks stopping when typecheck fails on the host"
 rm -f "$type_err"
 expect 0 stop-verify.sh '{}' "lets Claude stop when the checks pass"
 
-# session-start.sh: mentions the project memory
-# grep -q が早く閉じると SIGPIPE で pipefail に引っかかるので、出力を変数に受けてから判定する
-session_out="$(CLAUDE_PROJECT_DIR="$PWD" bash .claude/hooks/session-start.sh </dev/null)"
-if grep -q "有効な教訓" <<<"$session_out"; then
-  echo "ok   [session-start.sh] reports the lessons count"
-else
-  echo "FAIL [session-start.sh] reports the lessons count"
-  fail=1
-fi
-
 # playwright.config.ts: E2E の webServer は :3000 の dev サーバと別の distDir を使う
 # （Next 16 は同じ distDir で next dev を2つ起動させないので、init.sh の起動中に test:e2e が失敗する）
 if grep -q 'NEXT_DIST_DIR: ".next-e2e"' playwright.config.ts && grep -q 'process.env.NEXT_DIST_DIR' next.config.ts; then
@@ -160,22 +160,5 @@ expect_init_node 1 v20.20.2 "rejects node v20 with the required version"
 expect_init_node 1 v22.12.0 "rejects node v22.12"
 expect_init_node 0 v22.13.0 "accepts node v22.13"
 expect_init_node 0 v24.12.0 "accepts node v24"
-
-# session-start.sh: Node が古ければ、セッションの最初に切り替え方を知らせる
-printf '#!/usr/bin/env bash\necho v20.20.2\n' >"$stub_dir/node"
-session_out="$(PATH="$stub_dir:$PATH" bash .claude/hooks/session-start.sh </dev/null 2>/dev/null)"
-if grep -q "n auto" <<<"$session_out"; then
-  echo "ok   [session-start.sh] warns when the host node is too old"
-else
-  echo "FAIL [session-start.sh] warns when the host node is too old"
-  fail=1
-fi
-session_out="$(bash .claude/hooks/session-start.sh </dev/null 2>/dev/null)"
-if ! grep -q "n auto" <<<"$session_out"; then
-  echo "ok   [session-start.sh] stays quiet when the host node is new enough"
-else
-  echo "FAIL [session-start.sh] stays quiet when the host node is new enough"
-  fail=1
-fi
 
 exit "$fail"

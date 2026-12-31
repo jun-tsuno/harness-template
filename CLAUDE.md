@@ -4,7 +4,7 @@ Next.js 16 + TypeScript のカンバンアプリを題材に、Claude Code の**
 
 **応答・コードコメント・JSDoc は日本語で書く**（識別子、コマンド、ファイル名はそのまま）。
 
-@AGENTS.md
+**Next.js 16 は学習データと API・規約が異なる**。Next.js のコードを書く前に `node_modules/next/dist/docs/` の該当ガイドを読み、非推奨の告知に従う。
 
 ## プロジェクトの記憶（最初に読み、常に従う）
 
@@ -68,5 +68,5 @@ scripts/              ハーネス用の検査スクリプト
 - 「完了」とは、ユーザーがブラウザでその操作をできること。単体テストが通ることではない。
 - `alert`・`confirm`・`prompt` は使わず、画面内の UI で確認する。
 - `harness/lessons.md` は `/learn` 経由でのみ編集する。教訓の追加も削除も、ユーザーの承認なしに行わない。
-- **環境変数・シークレット・個人情報をコードに直書きしない**。必ず `.env` ファイルに移し、`process.env.XXX` で参照する。`.env*` は `.gitignore` 済み。lefthook の pre-commit フックがシークレットパターンを検出してブロックする。
+- **環境変数・シークレット・個人情報をコードに直書きしない**。必ず `.env` ファイルに移し、`process.env.XXX` で参照する。`.env*` は `.gitignore` 済み。`.env*` の編集・Bash での読み書きと、シークレットらしき値の書き込みは `guard-edit.sh`・`guard-bash.sh` がブロックし、コミット時は lefthook の pre-commit が同じパターン（`scripts/secret-patterns.txt`）で検査する。
 - **デプロイ・リリース・インフラ変更操作を実行しない**。`deploy` サブコマンド・`sudo`・`kubectl apply/delete`・`terraform apply/destroy`・`pulumi up/destroy`・`ansible-playbook`・`docker push`・`npm/pnpm/yarn publish`・`gh release create` はすべて禁止。`settings.json` の deny と `guard-bash.sh` でハードブロックされている。

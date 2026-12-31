@@ -70,17 +70,15 @@ src/components/
 ## ハーネスの構成
 
 ```
-CLAUDE.md                      # 作業手順。@AGENTS.md と @harness/lessons.md を取り込む
-AGENTS.md                      # next dev が生成する Next.js 16 向けの注意書き
+CLAUDE.md                      # 作業手順。@harness/lessons.md を取り込む
 .mcp.json                      # Playwright MCP（evaluator が使う）
 .claude/
   settings.json                # permissions / hooks / env
   hooks/
-    session-start.sh           # git の状態と教訓の件数を注入
-    lesson-capture.sh          # 指摘を検出して /learn を促す
-    guard-bash.sh              # 危険なコマンドと記憶の破壊をブロック
-    post-edit.sh               # lessons.md の検証と biome
-    stop-verify.sh             # 壊れたままターンを終えさせない
+    guard-bash.sh              # 危険なコマンド・記憶の破壊・.env の読み書きをブロック
+    guard-edit.sh              # 編集不可ファイルと機密情報のハードコードをブロック
+    post-edit.sh               # biome・規約・lessons.md・frontmatter のチェック
+    stop-verify.sh             # 型エラー・規約違反のままターンを終えさせない
   rules/                       # paths 限定ルール（structure / components / coding-style / testing / harness-files）
   skills/
     implement/                 # Issue・プロンプト駆動の実装フロー
@@ -97,5 +95,6 @@ scripts/
   check-lessons.mjs            # lessons.md の形式チェック
   check-frontmatter.mjs        # skills/agents/rules の frontmatter チェック
   check-conventions.mjs        # コーディング規約・ディレクトリ構成のチェック
+  secret-patterns.txt          # シークレット検出パターン（guard-edit と pre-commit で共有）
   test-hooks.sh                # フックのセルフテスト
 ```
