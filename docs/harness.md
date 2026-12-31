@@ -120,7 +120,7 @@
 
 | フック | イベント | 役割 | ブロック方法 |
 |---|---|---|---|
-フックは軽量なガードと静的チェックだけに絞っている（lint・型、危険なコマンドの禁止、編集不可ファイルの保護、機密情報のハードコード禁止）。テストの実行やコンテキストの注入はフックで行わず、`/verify` と `CLAUDE.md` に任せる。
+フックは軽量なガードと静的チェックだけに絞っている（lint・型、危険なコマンドの禁止、編集不可ファイルの保護、機密情報のハードコード禁止）。テストの実行やコンテキストの注入はフックで行わず、`/verify` と `CLAUDE.md` に任せる。例外は、セッション終了時に dev サーバを片付ける `session-end.sh`（ブロックはしない）。
 
 | フック | イベント | 役割 | ブロック方法 |
 |---|---|---|---|
@@ -128,6 +128,7 @@
 | `guard-edit.sh` | PreToolUse(Edit/Write) | `.env`・`.env.*`（`.env.example` を除く）、鍵ファイル、`pnpm-lock.yaml`、`data/*.db` への書き込みと、機密情報らしき値の書き込みを止める（パターンは `scripts/secret-patterns.txt`） | exit 2 で実行前にブロック |
 | `post-edit.sh` | PostToolUse(Edit/Write) | lessons.md の形式、`.claude/**/*.md` の frontmatter を検証し、コードには biome と規約チェックを実行する | exit 2 で修正を促す |
 | `stop-verify.sh` | Stop | src/tests/e2e に変更があれば、typecheck と規約チェックが通るまで終わらせない（tsc は全体を見るので、編集ごとではなくここで 1 回） | exit 2 で作業に戻す |
+| `session-end.sh` | SessionEnd | `init.sh --stop` で、init.sh が起動した dev サーバ（:3000）をプロセスグループごと止める。`/clear`・`/resume` のときは止めない | ブロックしない（常に exit 0） |
 
 Git 側では lefthook の pre-commit が同じ `scripts/secret-patterns.txt` でステージ済みの差分を検査し、commit-msg がメッセージの形式を検査する。
 
@@ -143,9 +144,13 @@ Git 側では lefthook の pre-commit が同じ `scripts/secret-patterns.txt` �
 
 | スキル | 用途 |
 |---|---|
+| `/autopilot <Issue URL>` | Issue を読む → ブランチ作成 → ベースライン確認 → テストを先に書く → 実装 → 検証 → `/commit` → `/create-pr` までを一気通貫で行う |
 | `/implement <#issue \| 依頼>` | 理解 → 受け入れ条件 → ベースライン確認 → テストを先に書く → 実装 → 検証 → evaluator → commit → `/learn` |
 | `/learn <ルール>` | 教訓の追記・更新・廃止 |
 | `/verify` | すべてのチェックを実行して報告する |
+| `/commit <メッセージ>` | 形式（`<prefix>/<説明>`）を確認してコミットする。lefthook がシークレットとメッセージ形式を検査する |
+| `/create-issue <依頼>` | feature / bug を判断し、テンプレートに沿って GitHub Issue を作成する |
+| `/create-pr` | コミット履歴からテンプレートを埋めて GitHub PR を作成する |
 | `/review-pr <PR番号 \| URL> [--post]` | 差分・受け入れ条件・規約・教訓に照らして PR をレビューし、重大度順の指摘と判定を返す |
 
 ### 検証スクリプト

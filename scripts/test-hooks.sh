@@ -161,4 +161,59 @@ expect_init_node 1 v22.12.0 "rejects node v22.12"
 expect_init_node 0 v22.13.0 "accepts node v22.13"
 expect_init_node 0 v24.12.0 "accepts node v24"
 
+# session-end.sh: init.sh --stop で、dev サーバのプロセスグループ（子プロセスを含む）を止める
+# 本物の :3000 のサーバを止めないよう、dev.pid を退避し、使っていないポートとダミーのグループで確かめる。
+pid_file="harness/.logs/dev.pid"
+pid_backup="$(mktemp)"
+had_pid=no
+[[ -f "$pid_file" ]] && { cp "$pid_file" "$pid_backup"; had_pid=yes; }
+mkdir -p harness/.logs
+start_fake_server() { # 子を持つダミーのプロセスグループを作り、そのグループ ID を dev.pid に書く
+  setsid -f bash -c 'echo $$ >"$0"; sleep 300 & exec sleep 300' "$pid_file"
+  for _ in $(seq 1 20); do [[ -s "$pid_file" ]] && break; sleep 0.1; done
+}
+group_alive() { kill -0 -- "-$1" 2>/dev/null; }
+check() { # check <条件の終了コード> <label>
+  if [[ "$1" == 0 ]]; then echo "ok   [session-end.sh] $2"; else echo "FAIL [session-end.sh] $2"; fail=1; fi
+}
+
+start_fake_server
+pgid="$(cat "$pid_file")"
+printf '%s' '{"reason":"other"}' | PORT=39123 bash .claude/hooks/session-end.sh >/dev/null 2>&1
+end_exit=$?
+! group_alive "$pgid"
+check $? "stops the dev server process group with its children"
+[[ ! -f "$pid_file" && "$end_exit" == 0 ]]
+check $? "removes dev.pid and exits 0"
+
+out="$(printf '%s' '{"reason":"other"}' | PORT=39123 bash .claude/hooks/session-end.sh 2>&1)"
+[[ $? == 0 ]] && grep -q "no dev server" <<<"$out"
+check $? "exits 0 when no dev server is running"
+
+echo 999999 >"$pid_file"
+out="$(printf '%s' '{"reason":"other"}' | PORT=39123 bash .claude/hooks/session-end.sh 2>&1)"
+[[ $? == 0 && ! -f "$pid_file" ]] && grep -q "stale" <<<"$out"
+check $? "exits 0 and removes a stale dev.pid"
+
+# 中身が 1 や数字以外なら kill しない（-1 は呼び出し元が止められる全プロセスへの kill になる）
+for bad in 1 garbage; do
+  echo "$bad" >"$pid_file"
+  out="$(printf '%s' '{"reason":"other"}' | PORT=39123 bash .claude/hooks/session-end.sh 2>&1)"
+  [[ $? == 0 && ! -f "$pid_file" ]] && grep -q "invalid" <<<"$out"
+  check $? "ignores and removes an invalid dev.pid ($bad)"
+done
+
+start_fake_server
+pgid="$(cat "$pid_file")"
+printf '%s' '{"reason":"clear"}' | PORT=39123 bash .claude/hooks/session-end.sh >/dev/null 2>&1
+group_alive "$pgid"
+check $? "keeps the dev server on /clear"
+printf '%s' '{"reason":"resume"}' | PORT=39123 bash .claude/hooks/session-end.sh >/dev/null 2>&1
+group_alive "$pgid"
+check $? "keeps the dev server on /resume"
+kill -KILL -- "-$pgid" 2>/dev/null
+rm -f "$pid_file"
+[[ "$had_pid" == yes ]] && cp "$pid_backup" "$pid_file"
+rm -f "$pid_backup"
+
 exit "$fail"
