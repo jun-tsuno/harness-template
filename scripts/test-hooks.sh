@@ -168,17 +168,24 @@ pid_backup="$(mktemp)"
 had_pid=no
 [[ -f "$pid_file" ]] && { cp "$pid_file" "$pid_backup"; had_pid=yes; }
 mkdir -p harness/.logs
-start_fake_server() { # 子を持つダミーのプロセスグループを作り、そのグループ ID を dev.pid に書く
-  setsid -f bash -c 'echo $$ >"$0"; sleep 300 & exec sleep 300' "$pid_file"
-  for _ in $(seq 1 20); do [[ -s "$pid_file" ]] && break; sleep 0.1; done
-}
 group_alive() { kill -0 -- "-$1" 2>/dev/null; }
 check() { # check <条件の終了コード> <label>
   if [[ "$1" == 0 ]]; then echo "ok   [session-end.sh] $2"; else echo "FAIL [session-end.sh] $2"; fail=1; fi
 }
+start_fake_server() { # 子を持つダミーのプロセスグループを作り、そのグループ ID を dev.pid に書く
+  # macOS には setsid がないので、macOS と Linux の両方にある perl の setpgid で新しいグループを作る。
+  # perl は自分の PID をグループ ID にしてから bash に exec し、bash が子の sleep を同じグループに作る。
+  rm -f "$pid_file"
+  perl -MPOSIX -e 'POSIX::setpgid(0, 0) or die "setpgid: $!"; open(my $f, ">", $ARGV[0]) or die "open: $!"; print $f "$$\n"; close $f; exec "bash", "-c", "sleep 300 & exec sleep 300"' "$pid_file" >/dev/null 2>&1 &
+  disown # テストで止めたときに bash が出す「Terminated」などのジョブ終了メッセージを抑える
+  for _ in $(seq 1 30); do [[ -s "$pid_file" ]] && break; sleep 0.1; done
+  pgid="$(cat "$pid_file" 2>/dev/null || true)"
+  # 起動に失敗したまま後続のテストが「止まった」と誤って通らないよう、グループと子が生きていることを先に確かめる
+  [[ -n "$pgid" ]] && group_alive "$pgid" && (($(pgrep -g "$pgid" | wc -l) >= 2))
+  check $? "starts a fake dev server group with a child ($1)"
+}
 
-start_fake_server
-pgid="$(cat "$pid_file")"
+start_fake_server "stop"
 printf '%s' '{"reason":"other"}' | PORT=39123 bash .claude/hooks/session-end.sh >/dev/null 2>&1
 end_exit=$?
 ! group_alive "$pgid"
@@ -203,8 +210,7 @@ for bad in 1 garbage; do
   check $? "ignores and removes an invalid dev.pid ($bad)"
 done
 
-start_fake_server
-pgid="$(cat "$pid_file")"
+start_fake_server "keep"
 printf '%s' '{"reason":"clear"}' | PORT=39123 bash .claude/hooks/session-end.sh >/dev/null 2>&1
 group_alive "$pgid"
 check $? "keeps the dev server on /clear"
