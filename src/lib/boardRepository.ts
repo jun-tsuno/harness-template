@@ -1,6 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import { reorderIds } from "./cardOrder";
-import type { Card, Column, MoveDirection } from "./types";
+import {
+  type Card,
+  type CardPriority,
+  type Column,
+  DEFAULT_CARD_PRIORITY,
+  type MoveDirection,
+} from "./types";
 
 /** 初期作成する列のタイトル（左から順） */
 export const DEFAULT_COLUMNS = ["To Do", "In Progress", "Done"] as const;
@@ -11,6 +17,7 @@ type CardRow = {
   column_id: number;
   title: string;
   description: string;
+  priority: CardPriority;
   position: number;
   created_at: string;
 };
@@ -36,6 +43,26 @@ export function migrate(db: DatabaseSync): void {
     );
     CREATE INDEX IF NOT EXISTS idx_cards_column ON cards(column_id, position);
   `);
+  addColumnIfMissing(
+    db,
+    "cards",
+    "priority",
+    "TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low'))",
+  );
+}
+
+/**
+ * テーブルに列がなければ追加する（既存の DB を壊さずにスキーマを広げるため）。
+ */
+function addColumnIfMissing(
+  db: DatabaseSync,
+  table: string,
+  name: string,
+  definition: string,
+): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (columns.some((column) => column.name === name)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
 }
 
 /**
@@ -59,6 +86,7 @@ function toCard(row: CardRow): Card {
     columnId: row.column_id,
     title: row.title,
     description: row.description,
+    priority: row.priority,
     position: row.position,
     createdAt: row.created_at,
   };
@@ -73,7 +101,7 @@ export function getBoard(db: DatabaseSync): Column[] {
     .all() as ColumnRow[];
   const cards = db
     .prepare(
-      "SELECT id, column_id, title, description, position, created_at FROM cards ORDER BY position, id",
+      "SELECT id, column_id, title, description, priority, position, created_at FROM cards ORDER BY position, id",
     )
     .all() as CardRow[];
 
@@ -106,7 +134,7 @@ function columnExists(db: DatabaseSync, columnId: number): boolean {
 export function getCard(db: DatabaseSync, id: number): Card | null {
   const row = db
     .prepare(
-      "SELECT id, column_id, title, description, position, created_at FROM cards WHERE id = ?",
+      "SELECT id, column_id, title, description, priority, position, created_at FROM cards WHERE id = ?",
     )
     .get(id) as CardRow | undefined;
   return row ? toCard(row) : null;
@@ -117,32 +145,38 @@ export function getCard(db: DatabaseSync, id: number): Card | null {
  */
 export function createCard(
   db: DatabaseSync,
-  input: { columnId: number; title: string; description: string },
+  input: { columnId: number; title: string; description: string; priority?: CardPriority },
 ): Card {
   if (!columnExists(db, input.columnId)) {
     throw new Error(`Column ${input.columnId} not found`);
   }
   const result = db
-    .prepare("INSERT INTO cards (column_id, title, description, position) VALUES (?, ?, ?, ?)")
-    .run(input.columnId, input.title, input.description, nextPosition(db, input.columnId));
+    .prepare(
+      "INSERT INTO cards (column_id, title, description, priority, position) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(
+      input.columnId,
+      input.title,
+      input.description,
+      input.priority ?? DEFAULT_CARD_PRIORITY,
+      nextPosition(db, input.columnId),
+    );
   const card = getCard(db, Number(result.lastInsertRowid));
   if (!card) throw new Error("Failed to create card");
   return card;
 }
 
 /**
- * カードのタイトルと説明を更新する。
+ * カードのタイトル・説明・優先度を更新する。優先度を省略した場合は現在の値を保つ。
  */
 export function updateCard(
   db: DatabaseSync,
   id: number,
-  input: { title: string; description: string },
+  input: { title: string; description: string; priority?: CardPriority },
 ): Card | null {
-  db.prepare("UPDATE cards SET title = ?, description = ? WHERE id = ?").run(
-    input.title,
-    input.description,
-    id,
-  );
+  db.prepare(
+    "UPDATE cards SET title = ?, description = ?, priority = COALESCE(?, priority) WHERE id = ?",
+  ).run(input.title, input.description, input.priority ?? null, id);
   return getCard(db, id);
 }
 

@@ -1,5 +1,6 @@
 import type { FormState } from "@/app/actions";
 import { Button } from "@/components/Button/Button";
+import { PrioritySelect } from "@/components/PrioritySelect/PrioritySelect";
 import type { Card } from "@/lib/types";
 
 type CardEditFormProps = {
@@ -16,7 +17,7 @@ type CardEditFormProps = {
 };
 
 /**
- * カードのタイトルと説明を編集するフォーム（表示のみ。状態は親から受け取る）。
+ * カードのタイトル・説明・優先度を編集するフォーム（表示のみ。状態は親から受け取る）。
  * @param props.card 編集対象のカード
  * @param props.state 直近の保存結果
  * @param props.formAction 保存アクション
@@ -49,6 +50,10 @@ export function CardEditForm({ card, state, formAction, pending, onCancel }: Car
             className="rounded border border-slate-300 px-2 py-1 text-sm"
           />
         </label>
+        <div className="flex flex-col text-xs">
+          <label htmlFor={`edit-card-priority-${card.id}`}>優先度</label>
+          <PrioritySelect id={`edit-card-priority-${card.id}`} defaultValue={card.priority} />
+        </div>
         {state.error && (
           <p role="alert" className="text-xs text-red-700">
             {state.error}

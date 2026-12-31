@@ -6,7 +6,7 @@ import type { Card, Column } from "@/lib/types";
  * テスト用のカードを作る。
  */
 function makeCard(id: number, title: string, description = ""): Card {
-  return { id, columnId: 1, title, description, position: id, createdAt: "" };
+  return { id, columnId: 1, title, description, priority: "medium", position: id, createdAt: "" };
 }
 
 const columns: Column[] = [
