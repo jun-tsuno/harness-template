@@ -126,6 +126,7 @@
 | `guard-bash.sh` | PreToolUse(Bash) | `rm -rf /`、force push、`reset --hard`、`--no-verify`、テストの skip、lessons.md の上書き・削除を止める | exit 2 で実行前にブロック |
 | `post-edit.sh` | PostToolUse(Edit/Write) | lessons.md の形式、`.claude/**/*.md` の frontmatter を検証し、コードには biome と規約チェックを実行する | exit 2 で修正を促す |
 | `stop-verify.sh` | Stop | src/tests/e2e/lessons に変更があれば、typecheck・規約・unit・lessons チェックが通るまで終わらせない | exit 2 で作業に戻す |
+| `session-end.sh` | SessionEnd | `init.sh --stop` で、init.sh が起動した dev サーバ（:3000）をプロセスグループごと止める。`/clear`・`/resume` のときは止めない | ブロックしない（常に exit 0） |
 
 `settings.json` の permissions は、検証系のコマンドを allow、依存の追加と push を ask、秘密情報の読み取りと force push を deny にしている。
 

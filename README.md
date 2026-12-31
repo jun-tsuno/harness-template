@@ -77,6 +77,7 @@ AGENTS.md                      # next dev が生成する Next.js 16 向けの�
   settings.json                # permissions / hooks / env
   hooks/
     session-start.sh           # git の状態と教訓の件数を注入
+    session-end.sh             # セッション終了時に dev サーバを停止
     lesson-capture.sh          # 指摘を検出して /learn を促す
     guard-bash.sh              # 危険なコマンドと記憶の破壊をブロック
     post-edit.sh               # lessons.md の検証と biome
