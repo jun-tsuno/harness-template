@@ -4,6 +4,7 @@ import type { DragEvent } from "react";
 import { deleteCardAction, moveCardAction } from "@/app/actions";
 import { Button } from "@/components/Button/Button";
 import { CardEditForm } from "@/components/CardEditForm/CardEditForm";
+import { PriorityBadge } from "@/components/PriorityBadge/PriorityBadge";
 import type { Card } from "@/lib/types";
 import { useCardItem } from "./useCardItem";
 
@@ -53,7 +54,10 @@ export function CardItem({ card, canMoveLeft, canMoveRight, dragProps }: CardIte
       data-testid="card"
       {...dragProps}
     >
-      <h3 className="mb-1 text-sm font-semibold">{card.title}</h3>
+      <div className="mb-1 flex items-start justify-between gap-2">
+        <h3 className="text-sm font-semibold">{card.title}</h3>
+        <PriorityBadge priority={card.priority} />
+      </div>
       {card.description && (
         <p className="mb-2 whitespace-pre-wrap text-xs text-slate-600">{card.description}</p>
       )}

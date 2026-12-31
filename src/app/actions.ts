@@ -20,14 +20,18 @@ export type FormState = { error: string | null };
 /**
  * カードを作成する Server Action。
  * @param _prev 直前の状態（useActionState 用、未使用）
- * @param formData `columnId`, `title`, `description`
+ * @param formData `columnId`, `title`, `description`, `priority`
  * @returns 成功なら `{ error: null }`、失敗ならユーザー向けメッセージ
  */
 export async function createCardAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const columnId = parseId(formData.get("columnId"));
   if (columnId === null) return { error: "列が不正です" };
 
-  const parsed = parseCardInput(formData.get("title"), formData.get("description"));
+  const parsed = parseCardInput(
+    formData.get("title"),
+    formData.get("description"),
+    formData.get("priority"),
+  );
   if (!parsed.ok) return { error: parsed.error };
 
   try {
@@ -41,16 +45,20 @@ export async function createCardAction(_prev: FormState, formData: FormData): Pr
 }
 
 /**
- * カードのタイトルと説明を更新する Server Action。
+ * カードのタイトル・説明・優先度を更新する Server Action。
  * @param _prev 直前の状態（useActionState 用、未使用）
- * @param formData `id`, `title`, `description`
+ * @param formData `id`, `title`, `description`, `priority`
  * @returns 成功なら `{ error: null }`、失敗ならユーザー向けメッセージ
  */
 export async function updateCardAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = parseId(formData.get("id"));
   if (id === null) return { error: "カードが不正です" };
 
-  const parsed = parseCardInput(formData.get("title"), formData.get("description"));
+  const parsed = parseCardInput(
+    formData.get("title"),
+    formData.get("description"),
+    formData.get("priority"),
+  );
   if (!parsed.ok) return { error: parsed.error };
 
   const card = updateCard(getDb(), id, parsed.value);

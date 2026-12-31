@@ -185,3 +185,55 @@ describe("reorderCard", () => {
     expect(reorderCard(db, 999, null)).toBeNull();
   });
 });
+
+describe("カードの優先度", () => {
+  it("指定がなければ中で作成し、指定すればその優先度で作成する", () => {
+    expect(createCard(db, { columnId: columnId(0), title: "A", description: "" }).priority).toBe(
+      "medium",
+    );
+    expect(
+      createCard(db, { columnId: columnId(0), title: "B", description: "", priority: "high" })
+        .priority,
+    ).toBe("high");
+  });
+
+  it("更新で優先度を変更でき、省略すれば現在の値を保つ", () => {
+    const card = createCard(db, {
+      columnId: columnId(0),
+      title: "A",
+      description: "",
+      priority: "low",
+    });
+    expect(updateCard(db, card.id, { title: "A", description: "" })?.priority).toBe("low");
+    expect(
+      updateCard(db, card.id, { title: "A", description: "", priority: "high" })?.priority,
+    ).toBe("high");
+  });
+
+  it("優先度列のない既存の DB に列を追加し、既存カードを中にする", () => {
+    const legacy = new DatabaseSync(":memory:");
+    legacy.exec(`
+      CREATE TABLE columns (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, position INTEGER NOT NULL);
+      CREATE TABLE cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        column_id INTEGER NOT NULL REFERENCES columns(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        position INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO columns (title, position) VALUES ('To Do', 0);
+      INSERT INTO cards (column_id, title, position) VALUES (1, 'old', 0);
+    `);
+    migrate(legacy);
+    migrate(legacy);
+    expect(getBoard(legacy)[0]?.cards[0]?.priority).toBe("medium");
+  });
+
+  it("不正な優先度は DB が拒否する", () => {
+    const card = createCard(db, { columnId: columnId(0), title: "A", description: "" });
+    expect(() =>
+      db.prepare("UPDATE cards SET priority = 'urgent' WHERE id = ?").run(card.id),
+    ).toThrow();
+  });
+});

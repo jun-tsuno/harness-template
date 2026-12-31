@@ -4,6 +4,7 @@ import {
   CARD_TITLE_MAX,
   COLUMN_TITLE_MAX,
   parseCardInput,
+  parseCardPriority,
   parseColumnTitle,
   parseId,
   parseOptionalId,
@@ -13,7 +14,7 @@ describe("parseCardInput", () => {
   it("タイトルと説明の前後の空白を取り除く", () => {
     expect(parseCardInput("  Task  ", "  memo ")).toEqual({
       ok: true,
-      value: { title: "Task", description: "memo" },
+      value: { title: "Task", description: "memo", priority: "medium" },
     });
   });
 
@@ -29,7 +30,22 @@ describe("parseCardInput", () => {
   });
 
   it("説明がなければ空文字として扱う", () => {
-    expect(parseCardInput("t", null)).toEqual({ ok: true, value: { title: "t", description: "" } });
+    expect(parseCardInput("t", null)).toEqual({
+      ok: true,
+      value: { title: "t", description: "", priority: "medium" },
+    });
+  });
+
+  it("優先度を受け付け、不正な優先度を拒否する", () => {
+    expect(parseCardInput("t", "", "high")).toMatchObject({
+      ok: true,
+      value: { priority: "high" },
+    });
+    expect(parseCardInput("t", "", "low")).toMatchObject({ ok: true, value: { priority: "low" } });
+    expect(parseCardInput("t", "", "urgent")).toEqual({
+      ok: false,
+      error: "優先度は高・中・低から選んでください",
+    });
   });
 });
 
@@ -71,5 +87,15 @@ describe("parseOptionalId", () => {
     expect(parseOptionalId("3")).toBe(3);
     expect(parseOptionalId("abc")).toBeUndefined();
     expect(parseOptionalId("-1")).toBeUndefined();
+  });
+});
+
+describe("parseCardPriority", () => {
+  it("未指定や空文字は中、既知の値はそのまま、不明な値は null を返す", () => {
+    expect(parseCardPriority(null)).toBe("medium");
+    expect(parseCardPriority("")).toBe("medium");
+    expect(parseCardPriority("high")).toBe("high");
+    expect(parseCardPriority("HIGH")).toBeNull();
+    expect(parseCardPriority(1)).toBeNull();
   });
 });
