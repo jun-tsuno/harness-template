@@ -130,7 +130,7 @@
 | `stop-verify.sh` | Stop | src/tests/e2e に変更があれば、typecheck と規約チェックが通るまで終わらせない（tsc は全体を見るので、編集ごとではなくここで 1 回） | exit 2 で作業に戻す |
 | `session-end.sh` | SessionEnd | `init.sh --stop` で、init.sh が起動した dev サーバ（:3000）をプロセスグループごと止める。`/clear`・`/resume` のときは止めない | ブロックしない（常に exit 0） |
 
-Git 側では lefthook の pre-commit が同じ `scripts/secret-patterns.txt` でステージ済みの差分を検査し、commit-msg がメッセージの形式を検査する。
+Git 側では lefthook の pre-commit が同じ `scripts/secret-patterns.txt` でステージ済みの差分を検査し、commit-msg がメッセージの形式を検査する。pre-commit では `scripts/check-gitignore.sh` も動き、`scripts/required-ignores.txt` のパスがリポジトリの `.gitignore` で除外されているか（PC 全体の除外設定には頼らない）と、除外対象のファイルが `git add -f` などでステージされていないかを検査する。
 
 `settings.json` の permissions は、検証系のコマンドと git の基本操作を allow、依存の追加・削除（`pnpm add`/`remove`）を ask、`.env` の Read・force push・sudo・デプロイやリリース系のコマンドを deny にしている。
 

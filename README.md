@@ -113,5 +113,7 @@ scripts/
   check-frontmatter.mjs        # skills/agents/rules の frontmatter チェック
   check-conventions.mjs        # コーディング規約・ディレクトリ構成のチェック
   secret-patterns.txt          # シークレット検出パターン（guard-edit と pre-commit で共有）
+  check-gitignore.sh           # .gitignore の設定漏れと除外ファイルの混入チェック（pre-commit）
+  required-ignores.txt         # .gitignore で必ず除外するパスの一覧
   test-hooks.sh                # フックのセルフテスト
 ```

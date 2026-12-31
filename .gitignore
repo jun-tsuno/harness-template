@@ -12,3 +12,6 @@ CLAUDE.local.md
 harness/.logs/
 .playwright-mcp/
 .next-e2e/
+
+# OS が生成するファイル
+.DS_Store

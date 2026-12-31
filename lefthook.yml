@@ -2,6 +2,8 @@ pre-commit:
   commands:
     secrets-check:
       run: bash scripts/check-secrets.sh
+    gitignore-check:
+      run: bash scripts/check-gitignore.sh
 
 commit-msg:
   commands:

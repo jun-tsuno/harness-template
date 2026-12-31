@@ -138,6 +138,32 @@ else
   fail=1
 fi
 
+# check-gitignore.sh: 一時リポジトリで、設定漏れと除外ファイルの混入をブロックするか確かめる
+# PC 全体の除外設定に依存しないよう、HOME と XDG_CONFIG_HOME も一時ディレクトリに向ける。
+gi_dir="$(mktemp -d)"
+mkdir -p "$gi_dir/scripts"
+cp scripts/check-gitignore.sh scripts/required-ignores.txt "$gi_dir/scripts/"
+gi_run() { (cd "$gi_dir" && HOME="$gi_dir" XDG_CONFIG_HOME="$gi_dir" bash scripts/check-gitignore.sh >/dev/null 2>&1); }
+expect_gi() { # expect_gi <exit-code> <label>
+  gi_run
+  local got=$?
+  if [[ "$got" == "$1" ]]; then echo "ok   [check-gitignore.sh] $2"; else echo "FAIL [check-gitignore.sh] $2 (exit $got, want $1)"; fail=1; fi
+}
+git -C "$gi_dir" init -q
+cp .gitignore "$gi_dir/.gitignore"
+expect_gi 0 "accepts the current .gitignore"
+grep -v '^\.env\*$' .gitignore >"$gi_dir/.gitignore"
+expect_gi 1 "rejects a .gitignore without .env*"
+grep -v '^\.DS_Store$' .gitignore >"$gi_dir/.gitignore"
+expect_gi 1 "rejects a .gitignore without .DS_Store"
+{ cat .gitignore; echo '!.env.local'; } >"$gi_dir/.gitignore"
+expect_gi 1 "rejects a negation that re-includes .env.local"
+cp .gitignore "$gi_dir/.gitignore"
+echo 'FOO=1' >"$gi_dir/.env"
+git -C "$gi_dir" add -f .env
+expect_gi 1 "rejects a force-added .env"
+rm -rf "$gi_dir"
+
 # harness/init.sh: Node が engines（>=22.13）を満たさなければ、dev サーバを起動せずに失敗する
 # 偽の node を PATH 先頭に置き、ホストの Node に依存せず確認する。
 stub_dir="$(mktemp -d)"
